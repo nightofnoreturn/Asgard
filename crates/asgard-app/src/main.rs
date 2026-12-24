@@ -1,22 +1,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod crash;
+mod fonts;
+mod i18n;
+mod shell;
+mod state;
+mod theme;
+mod widgets;
+
 use std::sync::Arc;
 
 use asgard_core::APP_NAME;
-use egui_twoui::prelude::theme_from_ui;
 
 const ICON_PNG: &[u8] = include_bytes!("../../../assets/asgard_icon.png");
-
-struct AsgardSmokeApp;
-
-impl eframe::App for AsgardSmokeApp {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        let _ = theme_from_ui(ui);
-        ui.centered_and_justified(|ui| {
-            ui.label(APP_NAME);
-        });
-    }
-}
 
 fn load_app_icon() -> Option<Arc<egui::IconData>> {
     eframe::icon_data::from_png_bytes(ICON_PNG)
@@ -25,10 +21,13 @@ fn load_app_icon() -> Option<Arc<egui::IconData>> {
 }
 
 fn main() -> eframe::Result {
+    crash::install_crash_handler();
+
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(APP_NAME)
-        .with_inner_size([1120.0, 760.0])
-        .with_min_inner_size([480.0, 540.0]);
+        .with_decorations(false)
+        .with_inner_size([1120.0, 790.0])
+        .with_min_inner_size([420.0, 540.0]);
 
     if let Some(icon) = load_app_icon() {
         viewport = viewport.with_icon(icon);
@@ -40,9 +39,14 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
 
-    eframe::run_native(
+    if let Err(err) = eframe::run_native(
         APP_NAME,
         options,
-        Box::new(|_cc| Ok(Box::new(AsgardSmokeApp))),
-    )
+        Box::new(|cc| Ok(Box::new(shell::AsgardApp::new(cc)))),
+    ) {
+        crash::report_fatal(&format!("{APP_NAME} — Startup Failed"), &format!("{err}"));
+        return Err(err);
+    }
+
+    Ok(())
 }
