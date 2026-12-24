@@ -24,12 +24,7 @@ impl AsgardApp {
         let catalog_summary = if db_syncing {
             tr(korean, "Syncing...", "동기화 중...").to_owned()
         } else if db_error.is_some() {
-            tr(
-                korean,
-                "Sync failed — tap to retry",
-                "동기화 실패 — 재시도",
-            )
-            .to_owned()
+            tr(korean, "Sync failed — tap to retry", "동기화 실패 — 재시도").to_owned()
         } else if db_count > 0 {
             if korean {
                 format!("{db_count}개 모델 · {}", format_sync_age(synced_at))
@@ -66,11 +61,7 @@ impl AsgardApp {
                 )
                 .enabled(!is_busy)
                 .show(ui);
-                let lower_lbl = tr(
-                    korean,
-                    "Allow lower binary firmware",
-                    "하위 바이너리 허용",
-                );
+                let lower_lbl = tr(korean, "Allow lower binary firmware", "하위 바이너리 허용");
                 SwitchItem::new(&mut self.config.allow_lower_binary, lower_lbl)
                     .top_divider(true)
                     .enabled(!is_busy)

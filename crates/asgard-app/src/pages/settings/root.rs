@@ -44,16 +44,16 @@ pub(super) fn connection_preset_index(connections: usize) -> usize {
 
 impl AsgardApp {
     pub(super) fn render_settings_root_page(&mut self, ui: &mut Ui) {
-        let (is_busy, update_available, update_checking, latest_version) =
-            match self.shared.lock() {
-                Ok(g) => (
-                    g.is_busy(),
-                    g.app_update.update_available,
-                    g.app_update.checking,
-                    g.app_update.latest_version.clone(),
-                ),
-                Err(_) => (false, false, false, None),
-            };
+        let (is_busy, update_available, update_checking, latest_version) = match self.shared.lock()
+        {
+            Ok(g) => (
+                g.is_busy(),
+                g.app_update.update_available,
+                g.app_update.checking,
+                g.app_update.latest_version.clone(),
+            ),
+            Err(_) => (false, false, false, None),
+        };
         let korean = self.config.is_korean();
 
         self.render_appearance_card(ui, korean);

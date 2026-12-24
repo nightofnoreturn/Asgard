@@ -102,12 +102,9 @@ impl AsgardApp {
 
             let pad = (ui.available_height() - 92.0).max(56.0);
             ui.add_space(pad);
-            let lic_btn = TwoUiButton::contained(tr(
-                korean,
-                "Open source licenses",
-                "오픈소스 라이선스",
-            ))
-            .min_size(vec2(248.0, 48.0));
+            let lic_btn =
+                TwoUiButton::contained(tr(korean, "Open source licenses", "오픈소스 라이선스"))
+                    .min_size(vec2(248.0, 48.0));
             if ui.add(lic_btn).clicked() {
                 self.settings_sub_page = SettingsSubPage::OpenSourceLicenses;
             }
@@ -183,12 +180,7 @@ fn render_update_status(
         let msg = match latest_version {
             Some(v) if korean => format!("새 버전이 있습니다 (v{v})."),
             Some(v) => format!("A new version is available (v{v})."),
-            None => tr(
-                korean,
-                "A new version is available.",
-                "새 버전이 있습니다.",
-            )
-            .to_owned(),
+            None => tr(korean, "A new version is available.", "새 버전이 있습니다.").to_owned(),
         };
         ui.label(
             RichText::new(msg)
@@ -205,19 +197,15 @@ fn render_update_status(
         return false;
     }
     if has_error {
-        let msg = tr(
-            korean,
-            "Couldn't check for updates.",
-            "업데이트 확인 실패.",
-        );
+        let msg = tr(korean, "Couldn't check for updates.", "업데이트 확인 실패.");
         ui.label(
             RichText::new(msg)
                 .font(font_id(ui, 13.5, TwoUiFontWeight::Regular))
                 .color(p.text_muted),
         );
         ui.add_space(12.0);
-        let btn = TwoUiButton::contained(tr(korean, "Retry", "다시 시도"))
-            .min_size(vec2(180.0, 44.0));
+        let btn =
+            TwoUiButton::contained(tr(korean, "Retry", "다시 시도")).min_size(vec2(180.0, 44.0));
         return ui.add(btn).clicked();
     }
     if checked {
