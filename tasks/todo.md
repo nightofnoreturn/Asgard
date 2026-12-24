@@ -407,13 +407,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Port the Browse experience into focused submodules under `crates/asgard-app/src/pages/browse/`: `mod.rs` (page entry & navigation transitions), `steps.rs` (categories, tab subcategories, lineups, models, variants), `search.rs` (global search & bottom search bar), `region.rs` (inline CSC picker & default region dialog), and `builds.rs` (selected device build grid & lower-binary dialog).
 
 **Acceptance criteria:**
-- [ ] Declarative rendering only — async catalog/build fetches dispatch through `tasks/catalog.rs`.
-- [ ] All 5 files remain `<= 350`–`500` prod LOC and reuse shared theme/i18n/widget helpers.
-- [ ] Full EN/KO label parity for Browse flows.
+- [x] Declarative rendering only — async catalog/build fetches dispatch through `tasks/catalog.rs`.
+- [x] All 5 files remain `<= 350`–`500` prod LOC and reuse shared theme/i18n/widget helpers.
+- [x] Full EN/KO label parity for Browse flows.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo clippy --workspace --all-targets -- -D warnings` passes (wired cleanly in Task 18/21).
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo clippy --workspace --all-targets -- -D warnings` passes (wired cleanly in Task 18/21).
 
 **Dependencies:** Checkpoint 5
 
@@ -430,13 +430,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `dialogs/firmware_info.rs`, `pages/downloads.rs`, `windows/download/mod.rs` (split into `tabs.rs` if approaching 350 prod LOC, reusing `widgets/progress_bar.rs`), `tasks/catalog.rs`, and `tasks/download.rs`.
 
 **Acceptance criteria:**
-- [ ] Supports starting, pausing, resuming, canceling, speed-limiting, and viewing completed downloads across dedicated windows.
-- [ ] Download manager window reuses `widgets/progress_bar.rs` with zero duplicated gradient/bar math.
-- [ ] No blocking I/O or HTTP calls in UI render functions.
+- [x] Supports starting, pausing, resuming, canceling, speed-limiting, and viewing completed downloads across dedicated windows.
+- [x] Download manager window reuses `widgets/progress_bar.rs` with zero duplicated gradient/bar math.
+- [x] No blocking I/O or HTTP calls in UI render functions.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` pass.
 
 **Dependencies:** Task 17
 
