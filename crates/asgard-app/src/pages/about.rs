@@ -6,7 +6,7 @@ use egui_twoui::prelude::*;
 
 use crate::i18n::tr;
 use crate::shell::AsgardApp;
-use crate::state::SettingsSubPage;
+use crate::state::{AppUpdateCheckState, SettingsSubPage};
 use crate::tasks::spawn_check_app_update;
 
 fn section_heading(ui: &mut Ui, p: &TwoUiPalette, text: &str) {
@@ -44,18 +44,11 @@ fn credit_row(ui: &mut Ui, p: &TwoUiPalette, name: &str, detail: &str) {
 impl AsgardApp {
     /// Renders the centered About screen with live GitHub release status.
     pub(crate) fn render_about_sub_page(&mut self, ui: &mut Ui) {
-        let (checking, checked, update_available, latest_version, release_url, error) =
-            match self.shared.lock() {
-                Ok(g) => (
-                    g.app_update.checking,
-                    g.app_update.checked,
-                    g.app_update.update_available,
-                    g.app_update.latest_version.clone(),
-                    g.app_update.release_url.clone(),
-                    g.app_update.error.clone(),
-                ),
-                Err(_) => (false, false, false, None, None, None),
-            };
+        let state = self
+            .shared
+            .lock()
+            .map(|g| g.app_update.clone())
+            .unwrap_or_default();
 
         let p = &theme_from_ui(ui).palette;
         let korean = self.config.is_korean();
@@ -88,17 +81,7 @@ impl AsgardApp {
             }
 
             ui.add_space(14.0);
-            retry_check = render_update_status(
-                ui,
-                p,
-                korean,
-                checking,
-                checked,
-                update_available,
-                latest_version.as_deref(),
-                release_url.as_deref(),
-                error.is_some(),
-            );
+            retry_check = render_update_status(ui, p, korean, &state);
 
             let pad = (ui.available_height() - 92.0).max(56.0);
             ui.add_space(pad);
@@ -158,14 +141,9 @@ fn render_update_status(
     ui: &mut Ui,
     p: &TwoUiPalette,
     korean: bool,
-    checking: bool,
-    checked: bool,
-    update_available: bool,
-    latest_version: Option<&str>,
-    release_url: Option<&str>,
-    has_error: bool,
+    state: &AppUpdateCheckState,
 ) -> bool {
-    if checking {
+    if state.checking {
         ui.add(TwoUiSpinner::indeterminate(SpinnerSize::Small));
         ui.add_space(6.0);
         let msg = tr(korean, "Checking for updates...", "업데이트 확인 중...");
@@ -176,8 +154,8 @@ fn render_update_status(
         );
         return false;
     }
-    if update_available {
-        let msg = match latest_version {
+    if state.update_available {
+        let msg = match state.latest_version.as_deref() {
             Some(v) if korean => format!("새 버전이 있습니다 (v{v})."),
             Some(v) => format!("A new version is available (v{v})."),
             None => tr(korean, "A new version is available.", "새 버전이 있습니다.").to_owned(),
@@ -191,12 +169,12 @@ fn render_update_status(
         let btn = TwoUiButton::contained_primary(tr(korean, "Update", "업데이트"))
             .min_size(vec2(220.0, 48.0));
         if ui.add(btn).clicked() {
-            let url = release_url.unwrap_or(GITHUB_RELEASES_URL);
+            let url = state.release_url.as_deref().unwrap_or(GITHUB_RELEASES_URL);
             ui.ctx().open_url(egui::OpenUrl::new_tab(url));
         }
         return false;
     }
-    if has_error {
+    if state.error.is_some() {
         let msg = tr(korean, "Couldn't check for updates.", "업데이트 확인 실패.");
         ui.label(
             RichText::new(msg)
@@ -208,7 +186,7 @@ fn render_update_status(
             TwoUiButton::contained(tr(korean, "Retry", "다시 시도")).min_size(vec2(180.0, 44.0));
         return ui.add(btn).clicked();
     }
-    if checked {
+    if state.checked {
         let msg = tr(
             korean,
             "The latest version is installed.",
