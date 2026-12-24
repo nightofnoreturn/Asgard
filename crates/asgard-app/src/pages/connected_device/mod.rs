@@ -6,8 +6,7 @@ mod info;
 use std::collections::HashMap;
 
 use asgard_core::{
-    ConnectedSamsungDevice, CscItem, DecodedBuildCode, DeviceConnectionMode,
-    fallback_csc_for_model,
+    ConnectedSamsungDevice, CscItem, DecodedBuildCode, DeviceConnectionMode, fallback_csc_for_model,
 };
 use egui::Ui;
 use egui_twoui::prelude::*;

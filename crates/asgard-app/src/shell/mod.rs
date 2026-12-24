@@ -400,20 +400,16 @@ impl eframe::App for AsgardApp {
         let after_drawer = ui.available_rect_before_wrap();
         self.handle_drawer_page_change(prev_page, &snap.connected_devices, snap.flash_flashing);
 
-        let active_connected_idx = self
-            .page_id
-            .checked_sub(CONNECTED_DEVICE_PAGE_BASE)
-            .filter(|&i| {
-                i < snap.connected_devices.len() && snap.connected_devices[i].can_open_device_page()
-            });
+        let active_connected_idx =
+            self.page_id
+                .checked_sub(CONNECTED_DEVICE_PAGE_BASE)
+                .filter(|&i| {
+                    i < snap.connected_devices.len()
+                        && snap.connected_devices[i].can_open_device_page()
+                });
         let current_page = AppPage::from_id(self.page_id);
-        let _ = self.render_central_and_floating(
-            ui,
-            &snap,
-            active_connected_idx,
-            current_page,
-            korean,
-        );
+        let _ =
+            self.render_central_and_floating(ui, &snap, active_connected_idx, current_page, korean);
         if snap.flash_flashing {
             paint_flash_lock_veils(ui.ctx(), before_drawer, after_drawer, &theme.palette);
         }

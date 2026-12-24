@@ -2,7 +2,9 @@
 
 use std::time::{Duration, Instant};
 
-use egui::{Align2, Area, Color32, CornerRadius, Frame, Id, Key, Margin, Modal, Order, Sense, pos2};
+use egui::{
+    Align2, Area, Color32, CornerRadius, Frame, Id, Key, Margin, Modal, Order, Sense, pos2,
+};
 use egui_twoui::feedback::{interaction_factors, interactive_fill, recoil_rect};
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::{colors, dimens, gray};
@@ -34,7 +36,10 @@ pub(super) fn show_wipe_flash_countdown_dialog(
         ElevationTier::Zero
     };
     let area = Area::new(Id::unique(("asgard_flash_confirm_dialog", "area")))
-        .anchor(Align2::CENTER_CENTER, egui::vec2(0.0, (1.0 - slide_t) * 14.0))
+        .anchor(
+            Align2::CENTER_CENTER,
+            egui::vec2(0.0, (1.0 - slide_t) * 14.0),
+        )
         .order(Order::Foreground);
 
     let mut cancel_clicked = false;
@@ -116,7 +121,11 @@ fn render_wipe_buttons(ui: &mut egui::Ui, p: &TwoUiPalette, remaining: u64) -> (
         cancel_clicked = resp_cancel.clicked();
 
         let ready = remaining == 0;
-        let sense = if ready { Sense::click() } else { Sense::hover() };
+        let sense = if ready {
+            Sense::click()
+        } else {
+            Sense::hover()
+        };
         let (r_ok, resp_ok) = ui.allocate_exact_size(egui::vec2(btn_w, 42.0), sense);
         if ui.is_rect_visible(r_ok) {
             let (paint_r, fill, fg, label) = if ready {

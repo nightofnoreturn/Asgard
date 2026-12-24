@@ -15,8 +15,8 @@ use super::AsgardApp;
 use crate::format::load_downloads_history;
 use crate::i18n::page_title;
 use crate::state::{
-    AppPage, CONNECTED_DEVICE_PAGE_BASE, FlashErrorDialogState, PendingMd5Result,
-    SettingsSubPage, SharedUiState, SnackAction,
+    AppPage, CONNECTED_DEVICE_PAGE_BASE, FlashErrorDialogState, PendingMd5Result, SettingsSubPage,
+    SharedUiState, SnackAction,
 };
 use crate::tasks::{spawn_probe_download_mode_device, spawn_scan_adb_devices};
 

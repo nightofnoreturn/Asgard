@@ -1,8 +1,6 @@
 //! Top frosted status/action pills and naked flash progress bar row.
 
-use asgard_core::{
-    ConnectedSamsungDevice, DeviceCatalog, FlashFirmwareSlots, FlashStage,
-};
+use asgard_core::{ConnectedSamsungDevice, DeviceCatalog, FlashFirmwareSlots, FlashStage};
 use egui::{
     Align, Color32, CornerRadius, Layout, Rect, RichText, Sense, Ui, UiBuilder, pos2, vec2,
 };
@@ -44,7 +42,12 @@ fn resolve_flash_device_pill(
                     .and_then(|i| i.model.as_deref())
                     .and_then(|m| catalog.find_by_model(m).map(|c| c.marketing_name.clone()))
             })
-            .or_else(|| flash_snap.device_info.as_ref().and_then(|i| i.model.clone()))
+            .or_else(|| {
+                flash_snap
+                    .device_info
+                    .as_ref()
+                    .and_then(|i| i.model.clone())
+            })
             .unwrap_or_else(|| "Samsung device".to_owned());
         (TwoUiIcon::Device, dl_name)
     } else if let Some(dev) = connected_devices.first() {
@@ -178,9 +181,7 @@ impl AsgardApp {
                     self.flash.csc_choice_dialog_open = true;
                 }
                 Ok(scanned) => self.apply_scanned_flash_slots(act_ui.ctx(), scanned),
-                Err(err) => self
-                    .toast
-                    .show_message(act_ui.ctx(), format!("{err}"), 2.4),
+                Err(err) => self.toast.show_message(act_ui.ctx(), format!("{err}"), 2.4),
             }
         }
 

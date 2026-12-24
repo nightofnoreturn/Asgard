@@ -152,7 +152,9 @@ fn store_detected_devices(
     mut detected: Vec<ConnectedSamsungDevice>,
 ) -> (bool, Vec<(String, String, Option<String>)>) {
     if guard.flash.device_connected
-        && !detected.iter().any(ConnectedSamsungDevice::is_download_mode)
+        && !detected
+            .iter()
+            .any(ConnectedSamsungDevice::is_download_mode)
         && let Some(ref snap) = guard.flash.device_info
     {
         detected.push(ConnectedSamsungDevice::from_download_mode_snapshot(snap));

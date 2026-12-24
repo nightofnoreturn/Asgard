@@ -173,7 +173,12 @@ impl AsgardApp {
                 let mut has = false;
                 add_optional_row(ui, &mut has, "One UI version", ui_ver);
                 add_optional_row(ui, &mut has, "Android version", android_ver.as_deref());
-                add_optional_row(ui, &mut has, "Security patch", dev.security_patch.as_deref());
+                add_optional_row(
+                    ui,
+                    &mut has,
+                    "Security patch",
+                    dev.security_patch.as_deref(),
+                );
                 add_optional_row(ui, &mut has, "Build", build);
                 if ui
                     .add(CardItem::new("What's new").chevron().top_divider(has))

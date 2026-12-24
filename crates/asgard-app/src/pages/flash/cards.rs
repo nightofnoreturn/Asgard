@@ -153,7 +153,10 @@ impl AsgardApp {
                 {
                     guard.flash.logs.clear();
                     guard.flash.active_log_line = None;
-                    if matches!(guard.flash.stage, FlashStage::Completed | FlashStage::Failed) {
+                    if matches!(
+                        guard.flash.stage,
+                        FlashStage::Completed | FlashStage::Failed
+                    ) {
                         guard.flash.stage = FlashStage::Idle;
                     }
                 }
@@ -255,10 +258,8 @@ impl AsgardApp {
             }
         }
 
-        let path_rect = Rect::from_min_max(
-            pos2(btn_rect.right() + 10.0, row_rect.top()),
-            row_rect.max,
-        );
+        let path_rect =
+            Rect::from_min_max(pos2(btn_rect.right() + 10.0, row_rect.top()), row_rect.max);
         if parent.is_rect_visible(path_rect) {
             parent.painter().rect_filled(
                 path_rect,

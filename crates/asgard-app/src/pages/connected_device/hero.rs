@@ -140,8 +140,7 @@ fn paint_fallback_device_hero(ui: &mut Ui, theme: &TwoUiTheme, build_tail: Optio
 fn paint_update_status_slot(ui: &mut Ui, update_state: &DeviceUpdateState) {
     let p = &theme_from_ui(ui).palette;
     let status_w = ui.available_width().max(120.0);
-    let (slot_rect, slot_resp) =
-        ui.allocate_exact_size(egui::vec2(status_w, 42.0), Sense::hover());
+    let (slot_rect, slot_resp) = ui.allocate_exact_size(egui::vec2(status_w, 42.0), Sense::hover());
     if !ui.is_rect_visible(slot_rect) || update_state.loading || !update_state.checked {
         return;
     }
@@ -260,10 +259,8 @@ impl AsgardApp {
             );
         }
         if let Some((width, height, rgba)) = ready_pixels {
-            let img = egui::ColorImage::from_rgba_unmultiplied(
-                [width as usize, height as usize],
-                &rgba,
-            );
+            let img =
+                egui::ColorImage::from_rgba_unmultiplied([width as usize, height as usize], &rgba);
             let tex = ctx.load_texture(
                 format!("asgard_render_{render_key}"),
                 img,
@@ -369,12 +366,15 @@ impl AsgardApp {
 
         ui.vertical_centered(|ui| {
             if show_update_now {
-                if ui.add(TwoUiButton::contained_primary("Update now")).clicked() {
+                if ui
+                    .add(TwoUiButton::contained_primary("Update now"))
+                    .clicked()
+                {
                     open_update_now = true;
                 }
             } else {
-                let btn = TwoUiButton::contained_primary("Check Update")
-                    .loading(update_state.loading);
+                let btn =
+                    TwoUiButton::contained_primary("Check Update").loading(update_state.loading);
                 if ui.add(btn).clicked() && !update_state.loading {
                     run_check_update = true;
                 }

@@ -318,7 +318,11 @@ pub struct DeviceUpdateState {
 #[derive(Debug, Clone)]
 pub enum DeviceRenderState {
     Loading,
-    Ready { width: u32, height: u32, rgba: Vec<u8> },
+    Ready {
+        width: u32,
+        height: u32,
+        rgba: Vec<u8>,
+    },
     Uploaded,
     Unavailable,
 }
