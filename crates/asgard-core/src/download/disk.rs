@@ -153,6 +153,7 @@ pub async fn prepare_part_file(part_path: &Path, total_size: u64) -> Result<()> 
     tokio::task::spawn_blocking(move || -> std::io::Result<()> {
         let file = std::fs::OpenOptions::new()
             .create(true)
+            .truncate(false)
             .read(true)
             .write(true)
             .open(&path)?;
