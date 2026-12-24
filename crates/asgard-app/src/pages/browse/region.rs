@@ -19,7 +19,12 @@ impl AsgardApp {
     ) {
         let locale = self.config.locale();
         let subtitle = dev.display_label();
-        if browse_back_header(ui, locale, t(locale, "browse.select_region"), Some(&subtitle)) {
+        if browse_back_header(
+            ui,
+            locale,
+            t(locale, "browse.select_region"),
+            Some(&subtitle),
+        ) {
             self.browse.region_picker_query.clear();
             self.browse.step = if matches!(
                 self.browse.last_catalog_step,

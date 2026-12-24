@@ -119,7 +119,10 @@ pub fn tf(locale: Locale, key: &str, args: &[(&str, &str)]) -> String {
 /// -> `{base}.{en_cat}` in `en` -> `{base}.other` in `en` -> `base`.
 pub fn tp(locale: Locale, base_key: &str, count: u64, extra_args: &[(&str, &str)]) -> String {
     let cat = catalog();
-    let loc_key = format!("{base_key}.{}", PluralCategory::for_locale(locale, count).suffix());
+    let loc_key = format!(
+        "{base_key}.{}",
+        PluralCategory::for_locale(locale, count).suffix()
+    );
     let loc_other = format!("{base_key}.other");
     let en_key = format!(
         "{base_key}.{}",

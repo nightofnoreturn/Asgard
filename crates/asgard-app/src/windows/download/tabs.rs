@@ -283,7 +283,10 @@ fn render_control_buttons(
 
         ui.add_space(18.0);
         let (icon, tip) = if job.more_details_open && is_downloading {
-            (TwoUiIcon::ChevronUp, t(locale, "downloads.win.hide_details"))
+            (
+                TwoUiIcon::ChevronUp,
+                t(locale, "downloads.win.hide_details"),
+            )
         } else {
             (
                 TwoUiIcon::ChevronDown,

@@ -160,8 +160,8 @@ fn render_update_status(
                 .color(p.primary_high),
         );
         ui.add_space(14.0);
-        let btn = TwoUiButton::contained_primary(t(locale, "common.update"))
-            .min_size(vec2(220.0, 48.0));
+        let btn =
+            TwoUiButton::contained_primary(t(locale, "common.update")).min_size(vec2(220.0, 48.0));
         if ui.add(btn).clicked() {
             let url = state.release_url.as_deref().unwrap_or(GITHUB_RELEASES_URL);
             ui.ctx().open_url(egui::OpenUrl::new_tab(url));

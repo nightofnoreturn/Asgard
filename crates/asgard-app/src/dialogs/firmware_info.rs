@@ -337,8 +337,7 @@ impl AsgardApp {
                     render_modal_columns(ui, locale, &item, &region_code, &bin_state, box_h);
                     ui.add_space(2.0);
                     ui.vertical_centered(|ui| {
-                        let dl_btn =
-                            TwoUiButton::contained_primary(t(locale, "fw_info.download"));
+                        let dl_btn = TwoUiButton::contained_primary(t(locale, "fw_info.download"));
                         if ui.add(dl_btn).clicked() {
                             download_clicked = true;
                         }

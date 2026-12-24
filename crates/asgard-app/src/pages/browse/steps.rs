@@ -82,7 +82,12 @@ impl AsgardApp {
 
     fn render_tab_subcategories_step(&mut self, ui: &mut Ui) {
         let locale = self.config.locale();
-        if browse_back_header(ui, locale, category_title(GalaxyCategory::Tab, locale), None) {
+        if browse_back_header(
+            ui,
+            locale,
+            category_title(GalaxyCategory::Tab, locale),
+            None,
+        ) {
             self.browse.step = BrowseStep::Categories;
             return;
         }

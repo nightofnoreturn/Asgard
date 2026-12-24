@@ -186,9 +186,24 @@ impl AsgardApp {
                 row(ui, &mut tail, "fw_info.row.revision", revision.as_deref());
                 let sp = dev.csc_build.as_deref();
                 row(ui, &mut tail, "device.row.service_provider", sp);
-                row(ui, &mut tail, "fw_info.row.baseband", dev.cp_build.as_deref());
-                row(ui, &mut tail, "fw_info.row.update_type", update_type.as_deref());
-                row(ui, &mut tail, "fw_info.row.release_date", release_date.as_deref());
+                row(
+                    ui,
+                    &mut tail,
+                    "fw_info.row.baseband",
+                    dev.cp_build.as_deref(),
+                );
+                row(
+                    ui,
+                    &mut tail,
+                    "fw_info.row.update_type",
+                    update_type.as_deref(),
+                );
+                row(
+                    ui,
+                    &mut tail,
+                    "fw_info.row.release_date",
+                    release_date.as_deref(),
+                );
             });
         open_whats_new
     }
@@ -223,7 +238,12 @@ impl AsgardApp {
                     let mdl = (!dev.model.is_empty()).then_some(dev.model.as_str());
                     row(ui, &mut has, "device.row.model", mdl);
                     row(ui, &mut has, "fw_info.row.csc", csc.as_deref());
-                    row(ui, &mut has, "device.row.bootloader", dev.bootloader_build.as_deref());
+                    row(
+                        ui,
+                        &mut has,
+                        "device.row.bootloader",
+                        dev.bootloader_build.as_deref(),
+                    );
                     row(ui, &mut has, "fw_info.row.binary", binary.as_deref());
                 });
         }
