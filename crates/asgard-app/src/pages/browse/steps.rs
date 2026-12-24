@@ -190,7 +190,7 @@ impl AsgardApp {
         &mut self,
         category: GalaxyCategory,
         tab_sub: Option<GalaxyTabSubCategory>,
-        lineup: asgard_core::catalog::devices::classify::GalaxyLineup,
+        lineup: asgard_core::catalog::devices::GalaxyLineupGroup,
         ctx: &egui::Context,
     ) {
         if lineup.device_names.len() > 1 {

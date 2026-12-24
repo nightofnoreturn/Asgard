@@ -465,11 +465,11 @@ fn show_single_download_viewport(
                 .action(DialogAction::destructive("Delete file"))
                 .show(ui.ctx(), &mut job_snap.delete_dialog_open, |_| {})
         {
-            body_action = match choice {
-                1 => DlWinAction::RemoveHistory,
-                2 => DlWinAction::DeleteFiles,
-                _ => body_action,
-            };
+            match choice {
+                1 => body_action = DlWinAction::RemoveHistory,
+                2 => body_action = DlWinAction::DeleteFiles,
+                _ => {}
+            }
         }
     });
 

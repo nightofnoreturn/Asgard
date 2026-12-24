@@ -1,6 +1,7 @@
 //! Formatting helpers, date labels, OS folder opening, and download history persistence.
 
 use std::path::{Path, PathBuf};
+#[cfg(not(windows))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use asgard_core::HistoryItem;
