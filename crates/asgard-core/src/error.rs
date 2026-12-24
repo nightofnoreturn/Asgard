@@ -167,6 +167,10 @@ mod tests {
             "expected abc, got def",
             false,
         );
-        assert!(detailed.dialog_body().contains("Details: expected abc, got def"));
+        assert!(
+            detailed
+                .dialog_body()
+                .contains("Details: expected abc, got def")
+        );
     }
 }

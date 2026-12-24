@@ -257,8 +257,10 @@ impl ConnectedSamsungDevice {
         self.serial
             .as_deref()
             .or(self.usb_serial.as_deref())
-            .or((self.transport == AdbTransport::Usb && !self.is_download_mode())
-                .then_some(self.device_id.as_str()))
+            .or(
+                (self.transport == AdbTransport::Usb && !self.is_download_mode())
+                    .then_some(self.device_id.as_str()),
+            )
             .map(str::trim)
             .filter(|s| !s.is_empty())
     }
