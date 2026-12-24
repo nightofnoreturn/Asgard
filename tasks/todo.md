@@ -453,13 +453,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `pages/connected_device/` (`mod.rs`, `hero.rs` for official render / fallback splash hero, `info.rs` for telemetry, download-mode info, and What's New dialog), `pages/pair_device.rs` (wireless mDNS + QR pairing UI), and `tasks/device.rs` (ADB scan, mDNS scan, wireless pair, render fetch, update check).
 
 **Acceptance criteria:**
-- [ ] Preserves connected device inspection, telemetry display, Download mode info, update check, and QR wireless pairing.
-- [ ] Each file remains `<= 500` prod LOC (split `info.rs` further if needed).
-- [ ] Neutral comments and adaptive `#0072DE` / `#3E91FF` accent styling applied consistently.
+- [x] Preserves connected device inspection, telemetry display, Download mode info, update check, and QR wireless pairing.
+- [x] Each file remains `<= 500` prod LOC (split `info.rs` further if needed).
+- [x] Neutral comments and adaptive `#0072DE` / `#3E91FF` accent styling applied consistently.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo clippy --workspace --all-targets -- -D warnings` passes.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo clippy --workspace --all-targets -- -D warnings` passes.
 
 **Dependencies:** Checkpoint 5
 
@@ -476,13 +476,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `pages/flash.rs` (slot pickers, CSC mode toggle, device status, options, logs), `dialogs/flash.rs` (entry notice, Download-mode notice, unlock advanced options, reboot confirm, wipe-data countdown dialog using neutral wording, help modal, preflight/MD5/error/CSC-choice/reset/completion dialogs), `dialogs/mod.rs`, `tasks/flash.rs`, and `tasks/mod.rs`.
 
 **Acceptance criteria:**
-- [ ] All Flash safety dialogs and countdown confirmation work identically with neutral technical naming (no vendor-named dialog labels).
-- [ ] `dialogs/flash.rs` stays under 500 prod LOC (split into `dialogs/flash/` if approaching 350 prod LOC).
-- [ ] Flash operations execute solely in `tasks/flash.rs` backed by `asgard_core::flash`.
+- [x] All Flash safety dialogs and countdown confirmation work identically with neutral technical naming (no vendor-named dialog labels).
+- [x] `dialogs/flash.rs` stays under 500 prod LOC (split into `dialogs/flash/` if approaching 350 prod LOC).
+- [x] Flash operations execute solely in `tasks/flash.rs` backed by `asgard_core::flash`.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo clippy --workspace --all-targets -- -D warnings` passes.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo clippy --workspace --all-targets -- -D warnings` passes.
 
 **Dependencies:** Task 19
 
