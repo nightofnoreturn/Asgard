@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use asgard_core::{APP_NAME, APP_VERSION};
+use asgard_core::APP_VERSION;
 use egui::{Margin, Ui};
 use egui_twoui::prelude::*;
 

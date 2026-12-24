@@ -48,7 +48,7 @@ pub struct AsgardApp {
     pub(crate) last_usb_scan: Instant,
     pub(crate) last_rendered_page_id: usize,
     pub(crate) active_snack_action: Option<SnackAction>,
-    settings_sub_page: SettingsSubPage,
+    pub(crate) settings_sub_page: SettingsSubPage,
     drawer_open: bool,
     snackbar: TwoUiSnackBarState,
 }
