@@ -217,7 +217,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 
 **Verification:**
 - [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` passes.
+- [x] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Checkpoint 1
 
@@ -238,7 +238,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 
 **Verification:**
 - [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass on Windows and Linux.
+- [x] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass on Windows and Linux.
 
 **Dependencies:** Task 9
 
@@ -250,8 +250,8 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Estimated scope:** Medium (3 files)
 
 ### Checkpoint 3: All Layer 2 Modules Complete
-- [ ] Local Python guards pass.
-- [ ] CI green (`fmt`, `clippy -D warnings`, `test`) on both Windows and Linux.
+- [x] Local Python guards pass.
+- [x] CI green (`fmt`, `clippy -D warnings`, `test`) on both Windows and Linux.
 
 ---
 
