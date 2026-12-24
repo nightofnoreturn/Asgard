@@ -1,7 +1,6 @@
 //! Formatting helpers, date labels, OS folder opening, and download history persistence.
 
 use std::path::{Path, PathBuf};
-#[cfg(not(windows))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use asgard_core::HistoryItem;
@@ -63,6 +62,27 @@ pub fn format_tile_date(item: &HistoryItem) -> String {
         return fallback;
     }
     "—".to_owned()
+}
+
+/// Formats a Unix timestamp as a concise relative sync age label.
+pub fn format_sync_age(synced_at_unix: u64) -> String {
+    if synced_at_unix == 0 {
+        return "—".to_owned();
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let diff = now.saturating_sub(synced_at_unix);
+    if diff < 60 {
+        "Just now".to_owned()
+    } else if diff < 3600 {
+        format!("{}m ago", diff / 60)
+    } else if diff < 86_400 {
+        format!("{}h ago", diff / 3600)
+    } else {
+        format!("{}d ago", diff / 86_400)
+    }
 }
 
 /// Formats a byte count using binary IEC units.
@@ -263,6 +283,7 @@ mod tests {
             "Android 14"
         );
         assert_eq!(format_bytes(1536), "1.5 KiB");
+        assert_eq!(format_sync_age(0), "—");
     }
 
     #[test]

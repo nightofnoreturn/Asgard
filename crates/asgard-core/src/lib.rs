@@ -20,7 +20,6 @@ pub use catalog::{
     GalaxyTabSubCategory, ImeiDb, default_device_cache_path, delete_galaxy_cache,
     fetch_and_cache_galaxy_devices, load_galaxy_cache,
 };
-pub use crypto::extract_encrypted_to_folder;
 pub use device::{
     AdbMdnsService, AdbTransport, BatteryStatus, ConnectedSamsungDevice, DeviceConnectionMode,
     DownloadModeSnapshot, adb_pair_and_connect_wireless, adb_reboot_download,

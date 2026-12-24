@@ -13,17 +13,19 @@ use egui_twoui::tokens::dimens;
 
 use super::AsgardApp;
 use crate::format::load_downloads_history;
-use crate::i18n::page_title;
+use crate::i18n::{page_title, tr};
 use crate::state::{
     AppPage, CONNECTED_DEVICE_PAGE_BASE, FlashErrorDialogState, PendingMd5Result, SettingsSubPage,
     SharedUiState, SnackAction,
 };
 use crate::tasks::{spawn_probe_download_mode_device, spawn_scan_adb_devices};
+use crate::theme::sync_theme;
 
 /// Point-in-time snapshot extracted once per frame from `SharedUiState`.
 pub(super) struct FrameSharedSnap {
     pub is_busy: bool,
     pub db_syncing: bool,
+    pub app_update_checking: bool,
     pub update_checking: bool,
     pub pairing_busy: bool,
     pub connected_devices: Vec<ConnectedSamsungDevice>,
@@ -43,6 +45,7 @@ impl FrameSharedSnap {
     pub fn has_active_work(&self) -> bool {
         self.is_busy
             || self.db_syncing
+            || self.app_update_checking
             || self.update_checking
             || self.pairing_busy
             || self.active_download_count > 0
@@ -77,6 +80,7 @@ pub(super) fn take_frame_snapshot(shared: &Arc<Mutex<SharedUiState>>) -> FrameSh
         Ok(mut g) => FrameSharedSnap {
             is_busy: g.is_busy(),
             db_syncing: g.device_db_syncing,
+            app_update_checking: g.app_update.checking,
             update_checking: g.device_updates.values().any(|u| u.loading),
             pairing_busy: g.wireless_pair.pairing,
             connected_devices: g.connected_devices.clone(),
@@ -106,6 +110,7 @@ pub(super) fn take_frame_snapshot(shared: &Arc<Mutex<SharedUiState>>) -> FrameSh
         Err(_) => FrameSharedSnap {
             is_busy: false,
             db_syncing: false,
+            app_update_checking: false,
             update_checking: false,
             pairing_busy: false,
             connected_devices: Vec::new(),
@@ -367,6 +372,12 @@ impl AsgardApp {
             return;
         };
         match action {
+            SnackAction::RestoreConfig(prev) => {
+                self.config = *prev;
+                sync_theme(ctx, &self.config);
+                let msg = tr(self.config.is_korean(), "Restored", "복원됨");
+                self.toast.show_message(ctx, msg, 1.8);
+            }
             SnackAction::ShowConnectedDevice(target_key) if !flash_flashing => {
                 if let Some((idx, dev)) = connected_devices.iter().enumerate().find(|(_, d)| {
                     d.stable_identity_key() == target_key || d.device_id == target_key
@@ -409,6 +420,7 @@ impl AsgardApp {
             && self.page_id != AppPage::Settings.id()
         {
             self.settings_sub_page = SettingsSubPage::Root;
+            self.settings.choice_dialog = None;
         }
         self.last_rendered_page_id = self.page_id;
     }

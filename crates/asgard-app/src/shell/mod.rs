@@ -6,17 +6,18 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use asgard_core::meta::CONFIG_STORAGE_KEY;
-use asgard_core::{APP_NAME, APP_VERSION, ConnectedSamsungDevice, CscDb, ImeiDb};
+use asgard_core::{APP_NAME, ConnectedSamsungDevice, CscDb, GITHUB_REPO_URL, ImeiDb};
 use egui::{Frame, Ui};
 use egui_twoui::prelude::*;
 
 use crate::dialogs::firmware_info::FirmwareInfoState;
 use crate::fonts::install_fonts;
-use crate::i18n::{page_title, settings_subpage_title, tr};
+use crate::i18n::{page_title, settings_subpage_title};
 use crate::pages::browse::BrowseState;
 use crate::pages::connected_device::ConnectedDeviceUiState;
 use crate::pages::flash::FlashPageState;
 use crate::pages::pair_device::PairDeviceUiState;
+use crate::pages::settings::SettingsUiState;
 use crate::state::{
     AppConfig, AppPage, CONNECTED_DEVICE_PAGE_BASE, SettingsSubPage, SharedUiState, SnackAction,
 };
@@ -40,6 +41,7 @@ pub struct AsgardApp {
     pub(crate) connected: ConnectedDeviceUiState,
     pub(crate) pair: PairDeviceUiState,
     pub(crate) flash: FlashPageState,
+    pub(crate) settings: SettingsUiState,
     pub(crate) downloads_search_open: bool,
     pub(crate) downloads_search_query: String,
     pub(crate) toast: TwoUiToastState,
@@ -81,6 +83,7 @@ impl AsgardApp {
             connected: ConnectedDeviceUiState::default(),
             pair: PairDeviceUiState::new(),
             flash: FlashPageState::load_initial(),
+            settings: SettingsUiState::default(),
             downloads_search_open: false,
             downloads_search_query: String::new(),
             toast: TwoUiToastState::default(),
@@ -148,6 +151,9 @@ impl AsgardApp {
         let (title, subtitle) = header;
         let is_dl_page = active_connected.is_none() && current_page == AppPage::Downloads;
         let is_flash_page = active_connected.is_none() && current_page == AppPage::Flash;
+        let is_about_page = active_connected.is_none()
+            && current_page == AppPage::Settings
+            && self.settings_sub_page == SettingsSubPage::About;
         let mut toggle_dl_search = false;
         let mut open_flash_help = false;
 
@@ -179,6 +185,18 @@ impl AsgardApp {
                             open_flash_help = true;
                         }
                     }
+                    if is_about_page {
+                        let btn = TwoUiIconButton::new(TwoUiIcon::InfoOutline)
+                            .size(34.0)
+                            .icon_size(16.0)
+                            .tint(tint)
+                            .tooltip("GitHub");
+                        if toolbar_ui.add(btn).clicked() {
+                            toolbar_ui
+                                .ctx()
+                                .open_url(egui::OpenUrl::new_tab(GITHUB_REPO_URL));
+                        }
+                    }
                 },
                 |ui| {
                     if let Some(dev) = active_connected {
@@ -189,79 +207,13 @@ impl AsgardApp {
                             AppPage::PairDevice => self.render_pair_device_page(ui),
                             AppPage::Downloads => self.render_downloads_page(ui),
                             AppPage::Flash => self.render_flash_page(ui),
-                            AppPage::Settings => self.render_settings_preview(ui),
+                            AppPage::Settings => self.render_settings_page(ui),
                         }
                     }
                     ui.add_space(28.0);
                 },
             );
         (resp.nav_clicked, toggle_dl_search, open_flash_help)
-    }
-
-    fn render_settings_preview(&mut self, ui: &mut Ui) {
-        let korean = self.config.is_korean();
-        match self.settings_sub_page {
-            SettingsSubPage::Root => {
-                let (prev_follow, prev_dark) = (self.config.follow_system, self.config.dark_mode);
-                CardSection::new().show(ui, |ui| {
-                    SwitchItem::new(
-                        &mut self.config.follow_system,
-                        tr(korean, "Follow system theme", "시스템 테마 따르기"),
-                    )
-                    .show(ui);
-                    SwitchItem::new(
-                        &mut self.config.dark_mode,
-                        tr(korean, "Dark mode", "다크 모드"),
-                    )
-                    .enabled(!self.config.follow_system)
-                    .show(ui);
-                });
-                if self.config.follow_system != prev_follow || self.config.dark_mode != prev_dark {
-                    sync_theme(ui.ctx(), &self.config);
-                }
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    let lang_btn = tr(korean, "Switch to Korean", "영어로 전환");
-                    if ui.add(TwoUiButton::outline(lang_btn)).clicked() {
-                        self.config.history_lang_idx = usize::from(!korean);
-                    }
-                    if ui
-                        .add(TwoUiButton::outline(tr(korean, "Advanced", "고급")))
-                        .clicked()
-                    {
-                        self.settings_sub_page = SettingsSubPage::Advanced;
-                    }
-                    if ui
-                        .add(TwoUiButton::outline(tr(korean, "About", "정보")))
-                        .clicked()
-                    {
-                        self.settings_sub_page = SettingsSubPage::About;
-                    }
-                });
-            }
-            SettingsSubPage::Advanced => {
-                ui.label(tr(
-                    korean,
-                    "Advanced options arrive in Task 21.",
-                    "고급 옵션은 Task 21에서 연결됩니다.",
-                ));
-            }
-            SettingsSubPage::About => {
-                ui.label(format!("{APP_NAME} v{APP_VERSION}"));
-                ui.add_space(8.0);
-                let lic = tr(korean, "Open source licenses", "오픈소스 라이선스");
-                if ui.add(TwoUiButton::outline(lic)).clicked() {
-                    self.settings_sub_page = SettingsSubPage::OpenSourceLicenses;
-                }
-            }
-            SettingsSubPage::OpenSourceLicenses => {
-                ui.label(tr(
-                    korean,
-                    "License attribution arrives in Task 21.",
-                    "오픈소스 라이선스 고지는 Task 21에서 채워집니다.",
-                ));
-            }
-        }
     }
 
     fn handle_nav_click(&mut self, is_settings_sub: bool) {
@@ -340,6 +292,12 @@ impl AsgardApp {
         if nav_clicked && !snap.flash_flashing {
             self.handle_nav_click(is_settings_sub);
         }
+        if is_settings_sub
+            && !self.has_open_settings_dialog()
+            && ui.ctx().input(|i| i.key_pressed(egui::Key::Escape))
+        {
+            self.handle_nav_click(true);
+        }
         if toggle_dl_search {
             self.downloads_search_open = !self.downloads_search_open;
             if !self.downloads_search_open {
@@ -417,6 +375,7 @@ impl eframe::App for AsgardApp {
         self.render_default_region_dialog(ui.ctx());
         self.render_lower_binary_dialog(ui.ctx());
         self.render_firmware_info_modal(ui.ctx());
+        self.render_settings_dialogs(ui.ctx());
         self.render_flash_dialogs(ui.ctx(), &snap.connected_devices);
         self.render_non_adb_dialog(ui.ctx());
         let active_dev = active_connected_idx.map(|i| &snap.connected_devices[i]);

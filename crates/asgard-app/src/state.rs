@@ -275,9 +275,21 @@ impl ActiveDownloadJob {
     }
 }
 
+/// Background state for GitHub release update checks.
+#[derive(Debug, Clone, Default)]
+pub struct AppUpdateCheckState {
+    pub checking: bool,
+    pub checked: bool,
+    pub update_available: bool,
+    pub latest_version: Option<String>,
+    pub release_url: Option<String>,
+    pub error: Option<String>,
+}
+
 /// Action attached to a dismissible snackbar prompt.
 #[derive(Debug, Clone)]
 pub enum SnackAction {
+    RestoreConfig(Box<AppConfig>),
     ShowConnectedDevice(String),
 }
 
@@ -404,6 +416,7 @@ pub struct SharedUiState {
     pub completed_downloads: Vec<DownloadJobRecord>,
     pub newly_completed_count: usize,
     pub flash: FlashUiState,
+    pub app_update: AppUpdateCheckState,
     pub pending_toast: Option<String>,
 }
 

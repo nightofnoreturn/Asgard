@@ -3,8 +3,9 @@
 use std::sync::{Arc, Mutex};
 
 use asgard_core::{
-    ChangelogLang, DeviceCatalog, ImeiDb, default_device_cache_path, delete_galaxy_cache,
-    fetch_and_cache_galaxy_devices, fetch_firmware_history, resolve_binary_with_fallback,
+    ChangelogLang, DeviceCatalog, ImeiDb, clear_render_index_cache, default_device_cache_path,
+    default_render_cache_dir, delete_galaxy_cache, fetch_and_cache_galaxy_devices,
+    fetch_firmware_history, resolve_binary_with_fallback,
 };
 
 use crate::state::{FirmwareBinaryInfoState, SharedUiState};
@@ -39,6 +40,10 @@ pub fn spawn_sync_galaxy_db(
         let cache_path = default_device_cache_path();
         if force_rebuild {
             let _ = delete_galaxy_cache(&cache_path);
+            clear_render_index_cache(&default_render_cache_dir());
+            if let Ok(mut guard) = shared.lock() {
+                guard.device_renders.clear();
+            }
         }
 
         match fetch_and_cache_galaxy_devices(&cache_path).await {

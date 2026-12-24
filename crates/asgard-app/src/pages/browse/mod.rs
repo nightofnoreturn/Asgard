@@ -246,7 +246,7 @@ impl AsgardApp {
         self.fetch_builds_for_selection(&dev, &region, ctx);
     }
 
-    pub(super) fn trigger_sync_galaxy_db(&mut self, ctx: &egui::Context, force_rebuild: bool) {
+    pub(crate) fn trigger_sync_galaxy_db(&mut self, ctx: &egui::Context, force_rebuild: bool) {
         spawn_sync_galaxy_db(&self.rt, self.shared.clone(), ctx.clone(), force_rebuild);
     }
 
