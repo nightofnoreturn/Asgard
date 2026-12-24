@@ -38,9 +38,8 @@ impl AsgardApp {
         config.dark_mode = initial_mode.is_dark();
 
         set_backdrop_blur_enabled(&cc.egui_ctx, cc.gl.is_some());
-        let rt = Arc::new(
-            tokio::runtime::Runtime::new().expect("failed to initialize Tokio runtime"),
-        );
+        let rt =
+            Arc::new(tokio::runtime::Runtime::new().expect("failed to initialize Tokio runtime"));
 
         let app = Self {
             _rt: rt,
@@ -59,9 +58,8 @@ impl AsgardApp {
     }
 
     fn build_drawer_entries(&self, korean: bool) -> Vec<DrawerEntry<'static>> {
-        let item = |page: AppPage| {
-            DrawerEntry::item(page.id(), page_title(page, korean), page.icon())
-        };
+        let item =
+            |page: AppPage| DrawerEntry::item(page.id(), page_title(page, korean), page.icon());
         vec![
             item(AppPage::PairDevice),
             DrawerEntry::DottedDivider,
@@ -85,7 +83,11 @@ impl AsgardApp {
                     ui,
                     TwoUiIcon::Search,
                     accent,
-                    tr(korean, "Browse catalog shell ready", "카탈로그 탐색 셸 준비 완료"),
+                    tr(
+                        korean,
+                        "Browse catalog shell ready",
+                        "카탈로그 탐색 셸 준비 완료",
+                    ),
                     Some(tr(
                         korean,
                         "Device catalog and build picker arrive in Phase 4.",
@@ -100,7 +102,11 @@ impl AsgardApp {
                     ui,
                     TwoUiIcon::QrCode,
                     accent,
-                    tr(korean, "Wireless pairing shell ready", "무선 페어링 셸 준비 완료"),
+                    tr(
+                        korean,
+                        "Wireless pairing shell ready",
+                        "무선 페어링 셸 준비 완료",
+                    ),
                     Some(tr(
                         korean,
                         "mDNS discovery and QR pairing arrive in Phase 4.",
@@ -131,7 +137,11 @@ impl AsgardApp {
             ui,
             TwoUiIcon::Download,
             accent,
-            tr(korean, "Download manager ready", "다운로드 관리자 준비 완료"),
+            tr(
+                korean,
+                "Download manager ready",
+                "다운로드 관리자 준비 완료",
+            ),
             None,
         );
         ui.add_space(12.0);
@@ -153,11 +163,18 @@ impl AsgardApp {
         ui.add_space(12.0);
         ui.horizontal(|ui| {
             if ui
-                .add(TwoUiButton::outline(tr(korean, "Show toast", "토스트 표시")))
+                .add(TwoUiButton::outline(tr(
+                    korean,
+                    "Show toast",
+                    "토스트 표시",
+                )))
                 .clicked()
             {
-                self.toast
-                    .show_message(ui.ctx(), tr(korean, "Shell toast ready", "토스트 준비 완료"), 2.0);
+                self.toast.show_message(
+                    ui.ctx(),
+                    tr(korean, "Shell toast ready", "토스트 준비 완료"),
+                    2.0,
+                );
             }
             if ui
                 .add(TwoUiButton::outline(tr(

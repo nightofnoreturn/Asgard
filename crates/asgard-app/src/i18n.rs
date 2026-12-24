@@ -24,7 +24,9 @@ pub fn settings_subpage_title(sub: SettingsSubPage, korean: bool) -> &'static st
         SettingsSubPage::Root => page_title(AppPage::Settings, korean),
         SettingsSubPage::Advanced => tr(korean, "Advanced", "고급"),
         SettingsSubPage::About => "",
-        SettingsSubPage::OpenSourceLicenses => tr(korean, "Open source licenses", "오픈소스 라이선스"),
+        SettingsSubPage::OpenSourceLicenses => {
+            tr(korean, "Open source licenses", "오픈소스 라이선스")
+        }
     }
 }
 
