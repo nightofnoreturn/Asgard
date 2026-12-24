@@ -7,6 +7,7 @@ pub mod crypto;
 pub mod device;
 pub mod download;
 pub mod error;
+pub mod flash;
 pub mod fus;
 pub mod history;
 pub mod meta;
@@ -30,6 +31,13 @@ pub use download::{
     SegmentProgress, WorkerProgress, derive_output_filenames, download_and_decrypt,
 };
 pub use error::{AsgardError, FlashErrorCategory, FlashFailureReport, Result};
+pub use flash::{
+    DownloadModeReboot, FlashCscMode, FlashFirmwareSlots, FlashOptions, FlashProgressEvent,
+    FlashSafetyIssue, FlashSlotKind, FlashStage, default_flash_options_ini_path,
+    delete_flash_options_ini, execute_safe_flash, load_flash_options_ini,
+    probe_download_mode_device, reboot_connected_to_download_mode, save_flash_options_ini,
+    validate_flash_preflight, verify_package_md5,
+};
 pub use fus::resolve_binary_with_fallback;
 pub use history::{
     Changelog, ChangelogLang, DecodedBuildCode, FirmwareUpdateType, HistoryItem, HistoryResult,
