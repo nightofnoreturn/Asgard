@@ -5,8 +5,8 @@ pub mod props;
 use std::collections::HashMap;
 
 use crate::device::types::{AdbTransport, BatteryStatus, ConnectedSamsungDevice};
-pub use props::{decode_samsung_battery_qr_date, parse_one_ui_prop, parse_sep_as_one_ui};
 use props::{build_device_from_telemetry, parse_getprop_line};
+pub use props::{decode_samsung_battery_qr_date, parse_one_ui_prop, parse_sep_as_one_ui};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Section {
@@ -289,8 +289,8 @@ mod tests {
                    [ro.product.model]: [SM-S921B]\n\
                    [persist.sys.is_in_maintenance_mode]: [true]\n\
                    ASGARD_BATTERY_BEGIN\nmSavedBatteryAsoc: [96]\n";
-        let dev = parse_adb_telemetry_output("RRGYC063QZR", AdbTransport::Usb, raw)
-            .expect("parsed");
+        let dev =
+            parse_adb_telemetry_output("RRGYC063QZR", AdbTransport::Usb, raw).expect("parsed");
         assert!(dev.in_maintenance_mode);
         assert_eq!(dev.battery_health_percent, Some(96));
         assert_eq!(dev.connection_label(), "Maintenance mode");

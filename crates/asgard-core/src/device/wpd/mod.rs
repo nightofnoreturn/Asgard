@@ -22,7 +22,11 @@ pub fn pnp_interface_path_to_instance_id(pnp_path: &str) -> Option<String> {
         .trim_start_matches(r"\\?\")
         .trim_start_matches(r"\\.\");
     let mut parts = trimmed.split('#');
-    let (bus, hw, inst) = (parts.next()?.trim(), parts.next()?.trim(), parts.next()?.trim());
+    let (bus, hw, inst) = (
+        parts.next()?.trim(),
+        parts.next()?.trim(),
+        parts.next()?.trim(),
+    );
     if bus.is_empty() || hw.is_empty() || inst.is_empty() {
         return None;
     }
@@ -65,8 +69,7 @@ mod tests {
 
     #[test]
     fn extracts_usb_serial_and_rejects_composite_segments() {
-        let pnp =
-            r"\\?\usb#vid_04e8&pid_6865#rrgyc063qzr#{6ac27878-a6fa-4155-ba85-f98f491d4f33}";
+        let pnp = r"\\?\usb#vid_04e8&pid_6865#rrgyc063qzr#{6ac27878-a6fa-4155-ba85-f98f491d4f33}";
         assert_eq!(
             parse_usb_serial_from_pnp_id(pnp).as_deref(),
             Some("RRGYC063QZR")

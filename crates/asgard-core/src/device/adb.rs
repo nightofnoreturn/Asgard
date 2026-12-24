@@ -90,7 +90,11 @@ fn push_platform_adb_paths(candidates: &mut Vec<PathBuf>) {
         );
     }
     if let Ok(profile) = std::env::var("USERPROFILE") {
-        candidates.push(PathBuf::from(profile).join("platform-tools").join("adb.exe"));
+        candidates.push(
+            PathBuf::from(profile)
+                .join("platform-tools")
+                .join("adb.exe"),
+        );
     }
     candidates.push(PathBuf::from(r"D:\platform-tools\adb.exe"));
     candidates.push(PathBuf::from(r"C:\platform-tools\adb.exe"));
@@ -143,16 +147,13 @@ pub(crate) fn ensure_adb_stream(read_timeout: Duration) -> Option<TcpStream> {
     if let Some(stream) = connect_adb_socket(read_timeout) {
         return Some(stream);
     }
-    let should_start = LAST_ADB_START_ATTEMPT
-        .lock()
-        .ok()
-        .is_some_and(|mut guard| {
-            let allow = guard.is_none_or(|t| t.elapsed() >= ADB_START_COOLDOWN);
-            if allow {
-                *guard = Some(Instant::now());
-            }
-            allow
-        });
+    let should_start = LAST_ADB_START_ATTEMPT.lock().ok().is_some_and(|mut guard| {
+        let allow = guard.is_none_or(|t| t.elapsed() >= ADB_START_COOLDOWN);
+        if allow {
+            *guard = Some(Instant::now());
+        }
+        allow
+    });
     if !should_start {
         return None;
     }
@@ -245,8 +246,8 @@ pub(crate) fn query_adb_shell(serial: &str, shell_cmd: &str) -> Option<String> {
 
 /// Reboots an ADB-connected device into Download Mode.
 pub fn adb_reboot_download(serial: Option<&str>) -> std::result::Result<(), String> {
-    let mut stream = ensure_adb_stream(ADB_IO_TIMEOUT)
-        .ok_or_else(|| "ADB server is not running".to_owned())?;
+    let mut stream =
+        ensure_adb_stream(ADB_IO_TIMEOUT).ok_or_else(|| "ADB server is not running".to_owned())?;
     let transport_cmd = match serial.map(str::trim).filter(|s| !s.is_empty()) {
         Some(s) => format!("host:transport:{s}"),
         None => "host:transport-any".to_owned(),

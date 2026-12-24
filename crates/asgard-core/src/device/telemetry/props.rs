@@ -209,8 +209,8 @@ fn apply_firmware_fields(dev: &mut ConnectedSamsungDevice, props: &HashMap<Strin
     dev.csc_build = first_prop(props, &["ril.official_cscver", "ro.omc.build.version"])
         .map(|s| s.to_ascii_uppercase());
     dev.cp_build = extract_cp_build(props);
-    dev.bootloader_build = first_prop(props, &["ro.bootloader", "ro.boot.bootloader"])
-        .map(|s| s.to_ascii_uppercase());
+    dev.bootloader_build =
+        first_prop(props, &["ro.bootloader", "ro.boot.bootloader"]).map(|s| s.to_ascii_uppercase());
     dev.build_display_id = first_prop(props, &["ro.build.display.id"]);
     dev.changelist = first_prop(props, &["ro.build.changelist"]);
     dev.knox_warranty_bit = first_prop(props, &["ro.boot.warranty_bit"]).map(|raw| {
@@ -239,8 +239,8 @@ pub(crate) fn build_device_from_telemetry(
         &["ro.product.manufacturer", "ro.product.vendor.manufacturer"],
     )
     .unwrap_or_default();
-    let brand = first_prop(props, &["ro.product.brand", "ro.product.vendor.brand"])
-        .unwrap_or_default();
+    let brand =
+        first_prop(props, &["ro.product.brand", "ro.product.vendor.brand"]).unwrap_or_default();
     let model = first_prop(
         props,
         &[
@@ -282,7 +282,14 @@ pub(crate) fn build_device_from_telemetry(
         battery_capacity_rated_mah: bat.rated_mah,
         ..ConnectedSamsungDevice::default()
     };
-    apply_identity_fields(&mut dev, device_id, transport, name_setting, bt_setting, props);
+    apply_identity_fields(
+        &mut dev,
+        device_id,
+        transport,
+        name_setting,
+        bt_setting,
+        props,
+    );
     apply_firmware_fields(&mut dev, props);
     Some(dev)
 }

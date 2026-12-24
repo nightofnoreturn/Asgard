@@ -35,9 +35,12 @@ pub fn scan() -> Vec<ConnectedSamsungDevice> {
     let Some(_com) = ComGuard::init_multithreaded() else {
         return Vec::new();
     };
-    let Some(manager) =
-        (unsafe { co_create(&CLSID_PORTABLE_DEVICE_MANAGER, &IID_IPORTABLE_DEVICE_MANAGER) })
-    else {
+    let Some(manager) = (unsafe {
+        co_create(
+            &CLSID_PORTABLE_DEVICE_MANAGER,
+            &IID_IPORTABLE_DEVICE_MANAGER,
+        )
+    }) else {
         return Vec::new();
     };
     enumerate_wpd_device_ids(&manager)
@@ -126,12 +129,8 @@ unsafe fn open_device_values(pnp_id: &str) -> Option<ComPtr> {
 unsafe fn extract_wpd_properties(vals: &ComPtr) -> Option<RawWpdProps> {
     unsafe {
         type GetCountFn = unsafe extern "system" fn(*mut c_void, *mut u32) -> i32;
-        type GetAtFn = unsafe extern "system" fn(
-            *mut c_void,
-            u32,
-            *mut PropertyKey,
-            *mut PropVariant,
-        ) -> i32;
+        type GetAtFn =
+            unsafe extern "system" fn(*mut c_void, u32, *mut PropertyKey, *mut PropVariant) -> i32;
         let get_count: GetCountFn = vtable_entry(vals.0, 3);
         let get_at: GetAtFn = vtable_entry(vals.0, 4);
         let mut count: u32 = 0;
@@ -146,9 +145,7 @@ unsafe fn extract_wpd_properties(vals: &ComPtr) -> Option<RawWpdProps> {
             if get_at(vals.0, i, &mut key, &mut pv) >= 0 {
                 if key.fmtid == WPD_DEVICE_PROPS_FMTID {
                     apply_device_prop(&mut out, key.pid, &pv);
-                } else if key.fmtid == WPD_OBJECT_PROPS_FMTID
-                    && key.pid == 4
-                    && pv.vt == VT_LPWSTR
+                } else if key.fmtid == WPD_OBJECT_PROPS_FMTID && key.pid == 4 && pv.vt == VT_LPWSTR
                 {
                     out.object_name = wide_ptr_to_string(pv.data[0] as *const u16);
                 }

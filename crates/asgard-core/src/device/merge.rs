@@ -222,6 +222,9 @@ mod tests {
 
         let wpd_only = merge_and_deduplicate_devices(Vec::new(), Vec::new(), vec![wpd]);
         assert_eq!(wpd_only.len(), 1);
-        assert_eq!(wpd_only[0].connection_mode, DeviceConnectionMode::UsbStandard);
+        assert_eq!(
+            wpd_only[0].connection_mode,
+            DeviceConnectionMode::UsbStandard
+        );
     }
 }
