@@ -234,18 +234,21 @@ impl AsgardApp {
 
     fn initial_download_label(&self, model: &str, region: &str, fw: &str) -> (String, u64) {
         let cache_key = format!("{model}|{region}|{fw}");
-        let cached = self
-            .shared
-            .lock()
-            .ok()
-            .and_then(|g| match g.firmware_binary_info.get(&cache_key) {
-                Some(FirmwareBinaryInfoState::Ready(info)) => Some(info.clone()),
-                _ => None,
-            });
+        let cached =
+            self.shared
+                .lock()
+                .ok()
+                .and_then(|g| match g.firmware_binary_info.get(&cache_key) {
+                    Some(FirmwareBinaryInfoState::Ready(info)) => Some(info.clone()),
+                    _ => None,
+                });
         if let Some(info) = cached {
             let (_, dec_name) = derive_output_filenames(&info.file_name, fw, region);
             let clean = if self.config.extract_to_folder {
-                dec_name.strip_suffix(".zip").unwrap_or(&dec_name).to_owned()
+                dec_name
+                    .strip_suffix(".zip")
+                    .unwrap_or(&dec_name)
+                    .to_owned()
             } else {
                 dec_name
             };
@@ -431,37 +434,36 @@ fn show_single_download_viewport(
         egui::CentralPanel::default()
             .frame(Frame::NONE.fill(p.round_and_bg))
             .show(ui, |ui| {
-                let resp = TwoUiScaffold::new(&format!("asgard_dl_scaffold_{job_id}"), header_title)
-                    .subtitle(header_sub.as_deref())
-                    .nav_button(ScaffoldNavButton::DrawerMenu)
-                    .window_controls(true)
-                    .show(
-                        ui,
-                        |_| {},
-                        |body_ui| {
-                            if job_snap.selected_tab == 1 {
-                                speed_changed |= render_limit_speed_tab(body_ui, job_snap, &p);
-                            } else {
-                                render_download_tab(body_ui, job_snap, &p, &mut body_action);
-                            }
-                            body_ui.add_space(24.0);
-                        },
-                    );
+                let resp =
+                    TwoUiScaffold::new(&format!("asgard_dl_scaffold_{job_id}"), header_title)
+                        .subtitle(header_sub.as_deref())
+                        .nav_button(ScaffoldNavButton::DrawerMenu)
+                        .window_controls(true)
+                        .show(
+                            ui,
+                            |_| {},
+                            |body_ui| {
+                                if job_snap.selected_tab == 1 {
+                                    speed_changed |= render_limit_speed_tab(body_ui, job_snap, &p);
+                                } else {
+                                    render_download_tab(body_ui, job_snap, &p, &mut body_action);
+                                }
+                                body_ui.add_space(24.0);
+                            },
+                        );
                 if resp.nav_clicked {
                     job_snap.drawer_open = !job_snap.drawer_open;
                 }
             });
 
-        if let Some(choice) = TwoUiDialog::new(
-            &format!("asgard_dl_del_dlg_{job_id}"),
-            "Delete download?",
-        )
-        .width(450.0)
-        .body(&dialog_body)
-        .action(DialogAction::cancel("Cancel"))
-        .action(DialogAction::primary("Remove history"))
-        .action(DialogAction::destructive("Delete file"))
-        .show(ui.ctx(), &mut job_snap.delete_dialog_open, |_| {})
+        if let Some(choice) =
+            TwoUiDialog::new(&format!("asgard_dl_del_dlg_{job_id}"), "Delete download?")
+                .width(450.0)
+                .body(&dialog_body)
+                .action(DialogAction::cancel("Cancel"))
+                .action(DialogAction::primary("Remove history"))
+                .action(DialogAction::destructive("Delete file"))
+                .show(ui.ctx(), &mut job_snap.delete_dialog_open, |_| {})
         {
             body_action = match choice {
                 1 => DlWinAction::RemoveHistory,

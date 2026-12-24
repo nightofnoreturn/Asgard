@@ -19,12 +19,14 @@ impl AsgardApp {
         let subtitle = dev.display_label();
         if browse_back_header(ui, "Select region", Some(&subtitle)) {
             self.browse.region_picker_query.clear();
-            self.browse.step =
-                if matches!(self.browse.last_catalog_step, BrowseStep::RegionPicker { .. }) {
-                    BrowseStep::Categories
-                } else {
-                    self.browse.last_catalog_step.clone()
-                };
+            self.browse.step = if matches!(
+                self.browse.last_catalog_step,
+                BrowseStep::RegionPicker { .. }
+            ) {
+                BrowseStep::Categories
+            } else {
+                self.browse.last_catalog_step.clone()
+            };
             if !return_to_builds && self.browse.selected_region.is_none() {
                 self.browse.selected_device = None;
             }

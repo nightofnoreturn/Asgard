@@ -163,7 +163,10 @@ impl AsgardApp {
         if let Some(idx) = TwoUiDialog::new("asgard_lower_binary_dialog", "Lower binary version")
             .body(&body)
             .width(400.0)
-            .single_choice_option(&mut self.browse.lower_binary_ack_draft, "I know what I'm doing")
+            .single_choice_option(
+                &mut self.browse.lower_binary_ack_draft,
+                "I know what I'm doing",
+            )
             .action(DialogAction::cancel("Cancel"))
             .action(DialogAction::primary("OK"))
             .show(ctx, &mut self.browse.lower_binary_dialog_open, |_| {})
@@ -415,13 +418,7 @@ fn render_build_tile(
     hit
 }
 
-fn paint_tile_center(
-    ui: &Ui,
-    vis_rect: Rect,
-    type_label: &str,
-    is_locked: bool,
-    p: &TwoUiPalette,
-) {
+fn paint_tile_center(ui: &Ui, vis_rect: Rect, type_label: &str, is_locked: bool, p: &TwoUiPalette) {
     let text_fg = if is_locked {
         p.text_disabled
     } else {

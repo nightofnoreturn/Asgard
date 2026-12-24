@@ -228,17 +228,16 @@ impl AsgardApp {
     ) {
         self.browse.region_picker_query.clear();
         ctx.data_mut(|d| {
-            d.insert_temp(
-                egui::Id::unique("asgard_browse_region_search_focus"),
-                false,
-            );
+            d.insert_temp(egui::Id::unique("asgard_browse_region_search_focus"), false);
         });
-        self.browse.step =
-            if matches!(self.browse.last_catalog_step, BrowseStep::RegionPicker { .. }) {
-                BrowseStep::Categories
-            } else {
-                self.browse.last_catalog_step.clone()
-            };
+        self.browse.step = if matches!(
+            self.browse.last_catalog_step,
+            BrowseStep::RegionPicker { .. }
+        ) {
+            BrowseStep::Categories
+        } else {
+            self.browse.last_catalog_step.clone()
+        };
         self.browse.selected_device = Some(dev.clone());
         self.browse.selected_region = Some(region.clone());
         self.config.model = dev.model.clone();

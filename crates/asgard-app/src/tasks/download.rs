@@ -84,7 +84,10 @@ async fn run_download_task(
 
     let (_, dec_name) = derive_output_filenames(&info.file_name, &fw, &region);
     let clean_name = if params.options.extract_to_folder {
-        dec_name.strip_suffix(".zip").unwrap_or(&dec_name).to_owned()
+        dec_name
+            .strip_suffix(".zip")
+            .unwrap_or(&dec_name)
+            .to_owned()
     } else {
         dec_name
     };

@@ -48,7 +48,12 @@ pub fn format_firmware_tile_title(one_ui: Option<&str>, android: Option<&str>) -
 
 /// Formats a build release date, falling back to the decoded year-month label.
 pub fn format_tile_date(item: &HistoryItem) -> String {
-    if let Some(d) = item.date.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(d) = item
+        .date
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         return d.split_whitespace().next().unwrap_or(d).replace('/', "-");
     }
     if let Some(decoded) = item.decoded_build()
