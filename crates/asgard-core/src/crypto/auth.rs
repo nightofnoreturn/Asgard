@@ -18,7 +18,9 @@ struct AuthHeader {
 
 fn parse_auth_header(data: &[u8]) -> Result<AuthHeader> {
     if data.len() < HEADER_LEN {
-        return Err(AsgardError::Crypto("auth_param.dat header truncated".into()));
+        return Err(AsgardError::Crypto(
+            "auth_param.dat header truncated".into(),
+        ));
     }
     let read_i32 = |idx: usize| -> Result<usize> {
         let start = idx * 4;

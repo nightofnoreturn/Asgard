@@ -74,7 +74,9 @@ fn runtime_random_seed(model: &str) -> u64 {
         .map(|d| u64::from(d.subsec_nanos()) ^ d.as_secs())
         .unwrap_or(0x517c_c1b7_2722_0a95);
     for b in model.bytes() {
-        hash = hash.wrapping_mul(1_099_511_628_211).wrapping_add(u64::from(b));
+        hash = hash
+            .wrapping_mul(1_099_511_628_211)
+            .wrapping_add(u64::from(b));
     }
     hash ^ (hash >> 17)
 }

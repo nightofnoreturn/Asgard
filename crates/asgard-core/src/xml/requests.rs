@@ -181,7 +181,10 @@ mod tests {
 
     #[test]
     fn logic_check_indexes_low_nibble() {
-        assert_eq!(get_logic_check("0123456789ABCDEF", "\x00\x01\x0f\x10"), "01F0");
+        assert_eq!(
+            get_logic_check("0123456789ABCDEF", "\x00\x01\x0f\x10"),
+            "01F0"
+        );
     }
 
     #[test]

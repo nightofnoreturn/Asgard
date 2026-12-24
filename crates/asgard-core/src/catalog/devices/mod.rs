@@ -142,7 +142,10 @@ impl DeviceCatalog {
     pub fn search_indices(&self, query: &str, limit: usize) -> (Vec<usize>, usize) {
         let trimmed = query.trim().to_ascii_lowercase();
         if trimmed.is_empty() {
-            return ((0..self.entries.len().min(limit)).collect(), self.entries.len());
+            return (
+                (0..self.entries.len().min(limit)).collect(),
+                self.entries.len(),
+            );
         }
 
         let tokens: Vec<&str> = trimmed.split_whitespace().collect();

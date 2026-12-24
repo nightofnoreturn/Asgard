@@ -12,14 +12,7 @@ pub enum GalaxyCategory {
 }
 
 impl GalaxyCategory {
-    pub const ALL: [Self; 6] = [
-        Self::A,
-        Self::M,
-        Self::S,
-        Self::Z,
-        Self::Tab,
-        Self::Other,
-    ];
+    pub const ALL: [Self; 6] = [Self::A, Self::M, Self::S, Self::Z, Self::Tab, Self::Other];
 
     pub fn title(self) -> &'static str {
         match self {
@@ -169,10 +162,7 @@ fn extract_z_lineup(lower: &str) -> Option<(String, Option<u32>)> {
     None
 }
 
-fn extract_tab_lineup(
-    lower: &str,
-    sub: GalaxyTabSubCategory,
-) -> Option<(String, Option<u32>)> {
+fn extract_tab_lineup(lower: &str, sub: GalaxyTabSubCategory) -> Option<(String, Option<u32>)> {
     let tab_pos = lower.find("tab")?;
     let after_tab = lower[tab_pos + 3..].trim_start();
     let (prefix_ch, base_title) = match sub {
@@ -279,12 +269,18 @@ mod tests {
         );
         assert_eq!(classify_galaxy_category("Galaxy A55 5G"), GalaxyCategory::A);
         assert_eq!(classify_galaxy_category("Galaxy M34 5G"), GalaxyCategory::M);
-        assert_eq!(classify_galaxy_category("Galaxy Z Fold6"), GalaxyCategory::Z);
+        assert_eq!(
+            classify_galaxy_category("Galaxy Z Fold6"),
+            GalaxyCategory::Z
+        );
         assert_eq!(
             classify_galaxy_category("Galaxy Z Flip7 FE"),
             GalaxyCategory::Z
         );
-        assert_eq!(classify_galaxy_category("Galaxy Fold 5G"), GalaxyCategory::Z);
+        assert_eq!(
+            classify_galaxy_category("Galaxy Fold 5G"),
+            GalaxyCategory::Z
+        );
         assert_eq!(
             classify_galaxy_category("Galaxy Folder2"),
             GalaxyCategory::Other

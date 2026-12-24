@@ -176,11 +176,8 @@ impl FusClient {
         }
         for val in headers.get_all("set-cookie") {
             if let Ok(cookie_str) = val.to_str()
-                && let Some((name, value)) = cookie_str
-                    .split(';')
-                    .next()
-                    .unwrap_or("")
-                    .split_once('=')
+                && let Some((name, value)) =
+                    cookie_str.split(';').next().unwrap_or("").split_once('=')
             {
                 let (name, value) = (name.trim(), value.trim());
                 if !name.is_empty() {

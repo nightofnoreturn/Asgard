@@ -8,11 +8,11 @@ use std::collections::{HashMap, HashSet};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
+use build::build_from_fw;
 pub use build::{
     DecodedBuildCode, FirmwareUpdateType, extract_one_ui_version_from_notes,
     fallback_csc_for_model, is_build_newer,
 };
-use build::build_from_fw;
 use parse::DOC_DOMAIN;
 pub use parse::{Changelog, ChangelogLang, parse_changelog_doc_url, parse_changelogs_html};
 

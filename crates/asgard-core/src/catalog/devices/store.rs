@@ -146,7 +146,9 @@ pub fn parse_galaxy_devices_csv(csv_text: &str) -> Vec<GalaxyDevice> {
 pub fn default_device_cache_path() -> PathBuf {
     #[cfg(target_os = "windows")]
     if let Some(dir) = std::env::var_os("APPDATA").or_else(|| std::env::var_os("LOCALAPPDATA")) {
-        return PathBuf::from(dir).join(APP_NAME).join("galaxy_devices.json");
+        return PathBuf::from(dir)
+            .join(APP_NAME)
+            .join("galaxy_devices.json");
     }
     #[cfg(target_os = "macos")]
     if let Some(home) = std::env::var_os("HOME") {

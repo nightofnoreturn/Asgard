@@ -241,7 +241,11 @@ pub fn select_render_url(
     if candidates.is_empty() {
         return None;
     }
-    Some(candidates[(random_seed as usize) % candidates.len()].url.clone())
+    Some(
+        candidates[(random_seed as usize) % candidates.len()]
+            .url
+            .clone(),
+    )
 }
 
 #[cfg(test)]
