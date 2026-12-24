@@ -354,13 +354,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Build core UI shell modules cleanly: `state.rs` (clean `AppConfig` without dead `manual_fw`, contiguous `AppPage` IDs, UI state structs), `i18n.rs` (EN/KO translation helpers), `theme.rs` (adaptive accent Light `#0072DE` / Dark `#3E91FF` + `egui-twoui` theme sync), `fonts.rs` (CJK fallback loader), and `crash.rs` (isolated Win32 SEH handler + panic hook).
 
 **Acceptance criteria:**
-- [ ] `theme.rs` applies `#0072DE` in Light mode and `#3E91FF` in Dark mode consistently.
-- [ ] `state.rs` drops dead prototype fields and uses storage keys from `asgard_core::meta`.
-- [ ] Every module stays under 500 prod LOC with neutral comments and zero `#[allow(...)]`.
+- [x] `theme.rs` applies `#0072DE` in Light mode and `#3E91FF` in Dark mode consistently.
+- [x] `state.rs` drops dead prototype fields and uses storage keys from `asgard_core::meta`.
+- [x] Every module stays under 500 prod LOC with neutral comments and zero `#[allow(...)]`.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace` pass.
 
 **Dependencies:** Checkpoint 4
 
@@ -377,13 +377,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Create shared neutral widgets (`widgets/mod.rs`, `widgets/progress_bar.rs` with segmented bar and smooth gradient animation using neutral identifiers), `shell.rs` (navigation drawer, page router, snackbar, locked veil), and `main.rs` (embeds `assets/asgard_icon.png` as app/window icon, installs crash/panic hook & fonts, starts eframe).
 
 **Acceptance criteria:**
-- [ ] No vendor-imitation or legacy identifiers (`sesl9`, `bloom`) anywhere in widget names or comments.
-- [ ] Window icon embeds `assets/asgard_icon.png` cleanly via `eframe::icon_data::from_png_bytes`.
-- [ ] `main.rs` stays tiny (bootstrap only, no 1,000-line `App::ui`).
+- [x] No vendor-imitation or legacy identifiers (`sesl9`, `bloom`) anywhere in widget names or comments.
+- [x] Window icon embeds `assets/asgard_icon.png` cleanly via `eframe::icon_data::from_png_bytes`.
+- [x] `main.rs` stays tiny (bootstrap only, no 1,000-line `App::ui`).
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo build --release --workspace` succeeds on Windows and Linux.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo build --release --workspace` succeeds on Windows and Linux.
 
 **Dependencies:** Task 15
 
@@ -396,8 +396,8 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Estimated scope:** Medium (4 files)
 
 ### Checkpoint 5: `ui-shell` Compiles & Boots
-- [ ] Local Python guards pass.
-- [ ] CI green (`fmt`, `clippy -D warnings`, `test`, release builds) on Windows and Linux.
+- [x] Local Python guards pass.
+- [x] CI green (`fmt`, `clippy -D warnings`, `test`, release builds) on Windows and Linux.
 
 ---
 
