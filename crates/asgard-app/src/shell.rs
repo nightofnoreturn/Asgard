@@ -1,54 +1,77 @@
 //! Desktop shell hosting navigation drawer, scaffold router, theme sync, and overlays.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use asgard_core::meta::CONFIG_STORAGE_KEY;
-use asgard_core::{APP_NAME, APP_VERSION, SegmentProgress};
-use egui::{CornerRadius, Frame, Id, Rect, Sense, Ui};
+use asgard_core::{
+    APP_NAME, APP_VERSION, CscDb, DeviceCatalog, ImeiDb, default_device_cache_path,
+    load_galaxy_cache,
+};
+use egui::{CornerRadius, Frame, Id, Rect, Sense, Ui, pos2};
 use egui_twoui::prelude::*;
 
+use crate::dialogs::firmware_info::FirmwareInfoState;
 use crate::fonts::install_fonts;
+use crate::format::load_downloads_history;
 use crate::i18n::{page_title, settings_subpage_title, tr};
-use crate::state::{AppConfig, AppPage, SettingsSubPage};
+use crate::pages::browse::BrowseState;
+use crate::state::{AppConfig, AppPage, SettingsSubPage, SharedUiState};
+use crate::tasks::spawn_sync_galaxy_db;
 use crate::theme::{accent_for_mode, resolve_initial_mode, sync_system_mode_if_needed, sync_theme};
-use crate::widgets::progress_bar::render_segmented_progress_bar;
-use crate::widgets::{RADIUS_CAPSULE, pill_tag, status_banner};
+use crate::widgets::{RADIUS_CAPSULE, status_banner};
 
 /// Root `eframe::App` shell coordinating navigation, persistence, and global overlays.
 pub struct AsgardApp {
-    _rt: Arc<tokio::runtime::Runtime>,
-    config: AppConfig,
-    page_id: usize,
+    pub(crate) rt: Arc<tokio::runtime::Runtime>,
+    pub(crate) shared: Arc<Mutex<SharedUiState>>,
+    pub(crate) imei_db: Arc<ImeiDb>,
+    pub(crate) csc_db: CscDb,
+    pub(crate) config: AppConfig,
+    pub(crate) page_id: usize,
+    pub(crate) browse: BrowseState,
+    pub(crate) firmware_info: FirmwareInfoState,
+    pub(crate) downloads_search_open: bool,
+    pub(crate) downloads_search_query: String,
+    pub(crate) toast: TwoUiToastState,
     settings_sub_page: SettingsSubPage,
     drawer_open: bool,
     locked: bool,
-    toast: TwoUiToastState,
     snackbar: TwoUiSnackBarState,
 }
 
 impl AsgardApp {
-    /// Initializes persisted config, adaptive theme, typography, and the shared Tokio runtime.
+    /// Initializes persisted config, catalog cache, adaptive theme, fonts, and Tokio runtime.
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut config: AppConfig = cc
             .storage
             .and_then(|s| eframe::get_value(s, CONFIG_STORAGE_KEY))
             .unwrap_or_default();
-
-        let initial_mode = resolve_initial_mode(&cc.egui_ctx, &config);
-        config.dark_mode = initial_mode.is_dark();
+        config.dark_mode = resolve_initial_mode(&cc.egui_ctx, &config).is_dark();
 
         set_backdrop_blur_enabled(&cc.egui_ctx, cc.gl.is_some());
         let rt =
             Arc::new(tokio::runtime::Runtime::new().expect("failed to initialize Tokio runtime"));
+        let (shared, needs_sync) = init_shared_state();
+        if needs_sync {
+            spawn_sync_galaxy_db(&rt, Arc::clone(&shared), cc.egui_ctx.clone(), false);
+        }
 
         let app = Self {
-            _rt: rt,
+            rt,
+            shared,
+            imei_db: Arc::new(ImeiDb::load_embedded()),
+            csc_db: CscDb::load_embedded(),
             config,
             page_id: AppPage::Browse.id(),
+            browse: BrowseState::default(),
+            firmware_info: FirmwareInfoState::default(),
+            downloads_search_open: false,
+            downloads_search_query: String::new(),
+            toast: TwoUiToastState::default(),
             settings_sub_page: SettingsSubPage::Root,
             drawer_open: true,
             locked: false,
-            toast: TwoUiToastState::default(),
             snackbar: TwoUiSnackBarState::default(),
         };
 
@@ -57,166 +80,173 @@ impl AsgardApp {
         app
     }
 
-    fn build_drawer_entries(&self, korean: bool) -> Vec<DrawerEntry<'static>> {
+    fn drain_shared_notifications(&mut self, ctx: &egui::Context) -> (usize, bool) {
+        let (pending_toast, newly_completed, active_dl_count, db_syncing) = self
+            .shared
+            .lock()
+            .map(|mut g| {
+                let toast = g.pending_toast.take();
+                let done = std::mem::take(&mut g.newly_completed_count);
+                let active = g
+                    .active_downloads
+                    .iter()
+                    .filter(|j| !j.is_completed() && !j.canceled)
+                    .count();
+                (toast, done, active, g.device_db_syncing)
+            })
+            .unwrap_or((None, 0, 0, false));
+
+        if let Some(msg) = pending_toast {
+            self.toast.show_message(ctx, msg, 2.4);
+        }
+        if newly_completed > 0 {
+            let msg = if newly_completed == 1 {
+                "1 download has been completed".to_owned()
+            } else {
+                format!("{newly_completed} downloads have been completed")
+            };
+            self.toast.show_message(ctx, msg, 2.8);
+        }
+        (active_dl_count, db_syncing)
+    }
+
+    fn build_drawer_entries<'a>(
+        &self,
+        korean: bool,
+        active_dl_count: usize,
+        dl_badge: &'a str,
+    ) -> Vec<DrawerEntry<'a>> {
         let item =
             |page: AppPage| DrawerEntry::item(page.id(), page_title(page, korean), page.icon());
+        let dl_entry = if active_dl_count > 0 {
+            DrawerEntry::with_badge(
+                AppPage::Downloads.id(),
+                page_title(AppPage::Downloads, korean),
+                AppPage::Downloads.icon(),
+                dl_badge,
+            )
+        } else {
+            item(AppPage::Downloads)
+        };
         vec![
             item(AppPage::PairDevice),
             DrawerEntry::DottedDivider,
             item(AppPage::Browse),
-            item(AppPage::Downloads),
+            dl_entry,
             item(AppPage::Flash),
             DrawerEntry::DottedDivider,
             item(AppPage::Settings),
         ]
     }
 
-    fn render_page_body(&mut self, ui: &mut Ui, page: AppPage) {
-        let theme = theme_from_ui(ui);
-        let p = &theme.palette;
-        let accent = accent_for_mode(theme.mode);
-        let korean = self.config.is_korean();
-
-        match page {
-            AppPage::Browse => {
-                status_banner(
-                    ui,
-                    TwoUiIcon::Search,
-                    accent,
-                    tr(
-                        korean,
-                        "Browse catalog shell ready",
-                        "카탈로그 탐색 셸 준비 완료",
-                    ),
-                    Some(tr(
-                        korean,
-                        "Device catalog and build picker arrive in Phase 4.",
-                        "기기 카탈로그 및 빌드 선택 기능은 Phase 4에서 추가됩니다.",
-                    )),
-                );
-                ui.add_space(10.0);
-                pill_tag(ui, &format!("v{APP_VERSION}"), accent, egui::Color32::WHITE);
-            }
-            AppPage::PairDevice => {
-                status_banner(
-                    ui,
-                    TwoUiIcon::QrCode,
-                    accent,
-                    tr(
-                        korean,
-                        "Wireless pairing shell ready",
-                        "무선 페어링 셸 준비 완료",
-                    ),
-                    Some(tr(
-                        korean,
-                        "mDNS discovery and QR pairing arrive in Phase 4.",
-                        "mDNS 탐색 및 QR 페어링 기능은 Phase 4에서 추가됩니다.",
-                    )),
-                );
-            }
-            AppPage::Downloads => {
-                self.render_downloads_preview(ui, p, accent, korean);
-            }
-            AppPage::Flash => {
-                self.render_flash_preview(ui, accent, korean);
-            }
-            AppPage::Settings => {
-                self.render_settings_preview(ui, korean);
-            }
-        }
-    }
-
-    fn render_downloads_preview(
+    fn render_scaffold(
         &mut self,
         ui: &mut Ui,
-        p: &TwoUiPalette,
-        accent: egui::Color32,
-        korean: bool,
-    ) {
+        current_page: AppPage,
+        header: (&str, Option<&str>),
+        nav_button: ScaffoldNavButton,
+    ) -> (bool, bool) {
+        let (title, subtitle) = header;
+        let is_dl_page = current_page == AppPage::Downloads;
+        let mut toggle_dl_search = false;
+        let resp = TwoUiScaffold::new("asgard_scaffold", title)
+            .subtitle(subtitle)
+            .nav_button(nav_button)
+            .window_controls(true)
+            .show(
+                ui,
+                |toolbar_ui| {
+                    if is_dl_page
+                        && toolbar_ui
+                            .add(
+                                TwoUiIconButton::new(TwoUiIcon::Search)
+                                    .size(34.0)
+                                    .icon_size(15.0)
+                                    .tint(theme_from_ui(toolbar_ui).palette.text_primary)
+                                    .tooltip("Search downloads"),
+                            )
+                            .clicked()
+                    {
+                        toggle_dl_search = true;
+                    }
+                },
+                |ui| {
+                    match current_page {
+                        AppPage::Browse => self.render_browse_page(ui),
+                        AppPage::Downloads => self.render_downloads_page(ui),
+                        AppPage::PairDevice => self.render_pair_placeholder(ui),
+                        AppPage::Flash => self.render_flash_placeholder(ui),
+                        AppPage::Settings => self.render_settings_preview(ui),
+                    }
+                    ui.add_space(28.0);
+                },
+            );
+        (resp.nav_clicked, toggle_dl_search)
+    }
+
+    fn render_pair_placeholder(&mut self, ui: &mut Ui) {
+        let theme = theme_from_ui(ui);
+        let korean = self.config.is_korean();
         status_banner(
             ui,
-            TwoUiIcon::Download,
-            accent,
+            TwoUiIcon::QrCode,
+            accent_for_mode(theme.mode),
             tr(
                 korean,
-                "Download manager ready",
-                "다운로드 관리자 준비 완료",
+                "Wireless pairing arrives in Tasks 19-20",
+                "무선 페어링은 Tasks 19-20에서 추가됩니다",
             ),
             None,
         );
-        ui.add_space(12.0);
-        let demo_segments = [
-            SegmentProgress {
-                start: 0,
-                downloaded: 320,
-                end: 500,
-                active: true,
-            },
-            SegmentProgress {
-                start: 500,
-                downloaded: 220,
-                end: 1000,
-                active: true,
-            },
-        ];
-        render_segmented_progress_bar(ui, &demo_segments, 1000, true, p);
-        ui.add_space(12.0);
-        ui.horizontal(|ui| {
-            if ui
-                .add(TwoUiButton::outline(tr(
-                    korean,
-                    "Show toast",
-                    "토스트 표시",
-                )))
-                .clicked()
-            {
-                self.toast.show_message(
-                    ui.ctx(),
-                    tr(korean, "Shell toast ready", "토스트 준비 완료"),
-                    2.0,
-                );
-            }
-            if ui
-                .add(TwoUiButton::outline(tr(
-                    korean,
-                    "Show snackbar",
-                    "스낵바 표시",
-                )))
-                .clicked()
-            {
-                self.snackbar.show_message(
-                    ui.ctx(),
-                    tr(korean, "Shell snackbar ready", "스낵바 준비 완료"),
-                    Some(tr(korean, "OK", "확인")),
-                );
-            }
-        });
+        ui.add_space(10.0);
+        if ui
+            .add(TwoUiButton::outline(tr(
+                korean,
+                "Show snackbar",
+                "스낵바 표시",
+            )))
+            .clicked()
+        {
+            self.snackbar.show_message(
+                ui.ctx(),
+                tr(korean, "Shell snackbar ready", "스낵바 준비 완료"),
+                Some(tr(korean, "OK", "확인")),
+            );
+        }
     }
 
-    fn render_flash_preview(&mut self, ui: &mut Ui, accent: egui::Color32, korean: bool) {
+    fn render_flash_placeholder(&mut self, ui: &mut Ui) {
+        let theme = theme_from_ui(ui);
+        let korean = self.config.is_korean();
         status_banner(
             ui,
             TwoUiIcon::LightningOutline,
-            accent,
-            tr(korean, "Safe flash shell ready", "안전 플래시 셸 준비 완료"),
-            Some(tr(
+            accent_for_mode(theme.mode),
+            tr(
                 korean,
-                "Slot pickers and safety dialogs arrive in Phase 4.",
-                "슬롯 선택기 및 안전 대화상자는 Phase 4에서 추가됩니다.",
-            )),
+                "Safe flash UI arrives in Tasks 19-20",
+                "안전 플래시 UI는 Tasks 19-20에서 추가됩니다",
+            ),
+            None,
         );
         ui.add_space(10.0);
-        let label = tr(korean, "Preview lock veil", "잠금 오버레이 미리보기");
-        if ui.add(TwoUiButton::outline(label)).clicked() {
+        if ui
+            .add(TwoUiButton::outline(tr(
+                korean,
+                "Preview lock veil",
+                "잠금 오버레이 미리보기",
+            )))
+            .clicked()
+        {
             self.locked = !self.locked;
         }
     }
 
-    fn render_settings_preview(&mut self, ui: &mut Ui, korean: bool) {
+    fn render_settings_preview(&mut self, ui: &mut Ui) {
+        let korean = self.config.is_korean();
         match self.settings_sub_page {
             SettingsSubPage::Root => {
-                let prev_follow = self.config.follow_system;
-                let prev_dark = self.config.dark_mode;
+                let (prev_follow, prev_dark) = (self.config.follow_system, self.config.dark_mode);
                 CardSection::new().show(ui, |ui| {
                     SwitchItem::new(
                         &mut self.config.follow_system,
@@ -233,11 +263,16 @@ impl AsgardApp {
                 if self.config.follow_system != prev_follow || self.config.dark_mode != prev_dark {
                     sync_theme(ui.ctx(), &self.config);
                 }
-
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
-                    let lang_btn = tr(korean, "Switch to Korean", "영어로 전환");
-                    if ui.add(TwoUiButton::outline(lang_btn)).clicked() {
+                    if ui
+                        .add(TwoUiButton::outline(tr(
+                            korean,
+                            "Switch to Korean",
+                            "영어로 전환",
+                        )))
+                        .clicked()
+                    {
                         self.config.history_lang_idx = usize::from(!korean);
                     }
                     if ui
@@ -257,7 +292,7 @@ impl AsgardApp {
             SettingsSubPage::Advanced => {
                 ui.label(tr(
                     korean,
-                    "Advanced options will be wired in Task 21.",
+                    "Advanced options arrive in Task 21.",
                     "고급 옵션은 Task 21에서 연결됩니다.",
                 ));
             }
@@ -272,10 +307,21 @@ impl AsgardApp {
             SettingsSubPage::OpenSourceLicenses => {
                 ui.label(tr(
                     korean,
-                    "Open source attribution page will be populated in Task 21.",
-                    "오픈소스 라이선스 고지 내용은 Task 21에서 채워집니다.",
+                    "License attribution arrives in Task 21.",
+                    "오픈소스 라이선스 고지는 Task 21에서 채워집니다.",
                 ));
             }
+        }
+    }
+
+    fn handle_nav_click(&mut self, is_settings_sub: bool) {
+        if is_settings_sub {
+            self.settings_sub_page = match self.settings_sub_page {
+                SettingsSubPage::OpenSourceLicenses => SettingsSubPage::About,
+                _ => SettingsSubPage::Root,
+            };
+        } else {
+            self.drawer_open = !self.drawer_open;
         }
     }
 }
@@ -289,12 +335,17 @@ impl eframe::App for AsgardApp {
         if sync_system_mode_if_needed(ui.ctx(), &mut self.config) {
             ui.ctx().request_repaint();
         }
+        let (active_dl_count, db_syncing) = self.drain_shared_notifications(ui.ctx());
+        if active_dl_count > 0 || db_syncing {
+            ui.ctx().request_repaint_after(Duration::from_millis(120));
+        }
 
         let theme = theme_from_ui(ui);
         apply_borderless_window_resize(ui.ctx(), &theme.palette);
-
         let korean = self.config.is_korean();
-        let entries = self.build_drawer_entries(korean);
+        let dl_badge = active_dl_count.to_string();
+        let entries = self.build_drawer_entries(korean, active_dl_count, &dl_badge);
+
         let prev_page = self.page_id;
         let before_drawer = ui.available_rect_before_wrap();
         TwoUiDrawer::new("asgard_drawer", APP_NAME, &entries, &mut self.page_id).show(
@@ -310,10 +361,13 @@ impl eframe::App for AsgardApp {
         let current_page = AppPage::from_id(self.page_id);
         let is_settings_sub =
             current_page == AppPage::Settings && self.settings_sub_page != SettingsSubPage::Root;
-        let title = if current_page == AppPage::Settings {
-            settings_subpage_title(self.settings_sub_page, korean)
-        } else {
-            page_title(current_page, korean)
+        let (title, subtitle) = match current_page {
+            AppPage::Downloads => self.downloads_header_info(),
+            AppPage::Settings => (
+                settings_subpage_title(self.settings_sub_page, korean).to_owned(),
+                None,
+            ),
+            _ => (page_title(current_page, korean).to_owned(), None),
         };
         let nav_button = if is_settings_sub {
             ScaffoldNavButton::Back
@@ -321,27 +375,46 @@ impl eframe::App for AsgardApp {
             ScaffoldNavButton::DrawerMenu
         };
 
+        let show_browse_search =
+            current_page == AppPage::Browse && self.show_browse_bottom_search();
+        self.snackbar
+            .set_bottom_offset(if show_browse_search { 88.0 } else { 24.0 });
+
         let mut nav_clicked = false;
-        let panel_frame = Frame::NONE.fill(theme.palette.round_and_bg);
+        let mut toggle_dl_search = false;
         egui::CentralPanel::default()
-            .frame(panel_frame)
+            .frame(Frame::NONE.fill(theme.palette.round_and_bg))
             .show(ui, |ui| {
-                nav_clicked = self.show_scaffold(ui, current_page, title, nav_button);
+                (nav_clicked, toggle_dl_search) = self.render_scaffold(
+                    ui,
+                    current_page,
+                    (&title, subtitle.as_deref()),
+                    nav_button,
+                );
+                if show_browse_search {
+                    self.render_browse_bottom_search_bar(ui);
+                }
             });
 
         if nav_clicked {
             self.handle_nav_click(is_settings_sub);
         }
+        if toggle_dl_search {
+            self.downloads_search_open = !self.downloads_search_open;
+            if !self.downloads_search_open {
+                self.downloads_search_query.clear();
+            }
+        }
 
         if self.locked {
-            let drawer_rect = Rect::from_min_max(
+            let rect = Rect::from_min_max(
                 before_drawer.min,
-                egui::pos2(after_drawer.left(), before_drawer.bottom()),
+                pos2(after_drawer.left(), before_drawer.bottom()),
             );
             paint_locked_veil(
                 ui.ctx(),
                 Id::unique("asgard_lock_veil"),
-                drawer_rect,
+                rect,
                 CornerRadius::same(RADIUS_CAPSULE),
                 theme.palette.backdrop.gamma_multiply(0.35),
             );
@@ -350,43 +423,34 @@ impl eframe::App for AsgardApp {
             }
         }
 
+        self.render_default_region_dialog(ui.ctx());
+        self.render_lower_binary_dialog(ui.ctx());
+        self.render_firmware_info_modal(ui.ctx());
+        self.render_download_windows(ui.ctx());
         let _ = self.snackbar.render(ui.ctx(), ui.ctx().content_rect());
         self.toast.ui(ui);
     }
 }
 
-impl AsgardApp {
-    fn show_scaffold(
-        &mut self,
-        ui: &mut Ui,
-        current_page: AppPage,
-        title: &str,
-        nav_button: ScaffoldNavButton,
-    ) -> bool {
-        TwoUiScaffold::new("asgard_scaffold", title)
-            .nav_button(nav_button)
-            .window_controls(true)
-            .show(
-                ui,
-                |_toolbar_ui| {},
-                |ui| {
-                    self.render_page_body(ui, current_page);
-                    ui.add_space(28.0);
-                },
-            )
-            .nav_clicked
-    }
-
-    fn handle_nav_click(&mut self, is_settings_sub: bool) {
-        if is_settings_sub {
-            self.settings_sub_page = match self.settings_sub_page {
-                SettingsSubPage::OpenSourceLicenses => SettingsSubPage::About,
-                _ => SettingsSubPage::Root,
-            };
-        } else {
-            self.drawer_open = !self.drawer_open;
+fn init_shared_state() -> (Arc<Mutex<SharedUiState>>, bool) {
+    let mut initial = SharedUiState::default();
+    initial.completed_downloads = load_downloads_history();
+    initial.next_download_id = initial
+        .completed_downloads
+        .iter()
+        .map(|r| r.id)
+        .max()
+        .unwrap_or(0);
+    let cache_path = default_device_cache_path();
+    let needs_sync = match load_galaxy_cache(&cache_path) {
+        Some(cache) => {
+            initial.device_catalog = DeviceCatalog::from_cache(&cache);
+            initial.device_catalog_revision = 1;
+            false
         }
-    }
+        None => true,
+    };
+    (Arc::new(Mutex::new(initial)), needs_sync)
 }
 
 fn paint_locked_veil(

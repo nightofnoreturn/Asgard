@@ -2,10 +2,11 @@
 
 pub mod progress_bar;
 
-use egui::{Color32, CornerRadius, Frame, Margin, RichText, Stroke, Ui};
+use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, Stroke, Ui};
 use egui_twoui::prelude::{TwoUiFontWeight, TwoUiIcon, font_id, theme_from_ui};
 use egui_twoui::tokens::dimens;
 
+pub const RADIUS_SURFACE: u8 = dimens::ROUNDED_CORNER_RADIUS;
 pub const RADIUS_SUBSURFACE: u8 = dimens::DRAWER_CORNER_RADIUS;
 pub const RADIUS_CAPSULE: u8 = dimens::CAPSULE_CORNER_RADIUS;
 
@@ -61,5 +62,40 @@ pub fn pill_tag(ui: &mut Ui, text: &str, bg: Color32, fg: Color32) {
                     .font(font_id(ui, 11.5, TwoUiFontWeight::SemiBold))
                     .color(fg),
             );
+        });
+}
+
+/// Renders a two-column key/value row suitable for `CardSection` details.
+pub fn key_value_row(ui: &mut Ui, key: &str, value: &str, accent_value: bool) {
+    let theme = theme_from_ui(ui);
+    let p = &theme.palette;
+
+    Frame::NONE
+        .inner_margin(Margin::symmetric(20, 10))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(key)
+                        .font(font_id(ui, 13.5, TwoUiFontWeight::Regular))
+                        .color(p.text_muted),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let weight = if accent_value {
+                        TwoUiFontWeight::SemiBold
+                    } else {
+                        TwoUiFontWeight::Medium
+                    };
+                    let color = if accent_value {
+                        p.primary_high
+                    } else {
+                        p.text_primary
+                    };
+                    ui.label(
+                        RichText::new(value)
+                            .font(font_id(ui, 13.5, weight))
+                            .color(color),
+                    );
+                });
+            });
         });
 }

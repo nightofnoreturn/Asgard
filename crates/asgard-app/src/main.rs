@@ -1,12 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod crash;
+mod dialogs;
 mod fonts;
+mod format;
 mod i18n;
+mod pages;
 mod shell;
 mod state;
+mod tasks;
 mod theme;
 mod widgets;
+mod windows;
 
 use std::sync::Arc;
 
