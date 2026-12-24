@@ -19,7 +19,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 - [x] `crates/asgard-app` builds a minimal `eframe` window smoke stub referencing `asgard-core` and `egui-twoui`.
 
 **Verification:**
-- [ ] CI check (at Checkpoint 0): `cargo clippy --workspace --all-targets -- -D warnings` and `cargo build --release --workspace` succeed on Windows and Linux.
+- [x] CI check (at Checkpoint 0): `cargo clippy --workspace --all-targets -- -D warnings` and `cargo build --release --workspace` succeed on Windows and Linux.
 - [x] Manual check: confirm no legacy identifiers appear in manifests or stubs.
 
 **Dependencies:** None
@@ -42,7 +42,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 - [x] Release artifacts are uploaded cleanly per OS without bundling temporary firmware files.
 
 **Verification:**
-- [ ] CI run on Checkpoint 0 executes all steps green on both `windows-latest` and `ubuntu-latest`.
+- [x] CI run on Checkpoint 0 executes all steps green on both `windows-latest` and `ubuntu-latest`.
 - [x] Manual check: verify `assets/asgard_icon.png` dimensions and readability.
 
 **Dependencies:** Task 1
@@ -75,9 +75,9 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Estimated scope:** Small (2 files)
 
 ### Checkpoint 0: Governance & Fail-Fast CI
-- [ ] Local Python guards pass (`check_modularity.py`, `check_floor.py`).
-- [ ] Initial commit created and pushed to `https://github.com/nightofnoreturn/Asgard.git` with `Cargo.lock` committed.
-- [ ] GitHub Actions CI green on both `windows-latest` and `ubuntu-latest` confirming `egui 0.38`, `TwoUI-Crate`, and `samloader-odin v3.0.1` resolve and compile cleanly.
+- [x] Local Python guards pass (`check_modularity.py`, `check_floor.py`).
+- [x] Initial commit created and pushed to `https://github.com/nightofnoreturn/Asgard.git` with `Cargo.lock` committed.
+- [x] GitHub Actions CI green on both `windows-latest` and `ubuntu-latest` confirming `egui 0.38`, `TwoUI-Crate`, and `samloader-odin v3.0.1` resolve and compile cleanly.
 - [ ] Review CI output with user before starting Phase 1.
 
 ---
