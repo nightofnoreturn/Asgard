@@ -218,17 +218,17 @@ impl AsgardApp {
                 let prev_follow = self.config.follow_system;
                 let prev_dark = self.config.dark_mode;
                 CardSection::new().show(ui, |ui| {
-                    ui.add(SwitchItem::new(
+                    SwitchItem::new(
                         &mut self.config.follow_system,
                         tr(korean, "Follow system theme", "시스템 테마 따르기"),
-                    ));
-                    ui.add_enabled(
-                        !self.config.follow_system,
-                        SwitchItem::new(
-                            &mut self.config.dark_mode,
-                            tr(korean, "Dark mode", "다크 모드"),
-                        ),
-                    );
+                    )
+                    .show(ui);
+                    SwitchItem::new(
+                        &mut self.config.dark_mode,
+                        tr(korean, "Dark mode", "다크 모드"),
+                    )
+                    .enabled(!self.config.follow_system)
+                    .show(ui);
                 });
                 if self.config.follow_system != prev_follow || self.config.dark_mode != prev_dark {
                     sync_theme(ui.ctx(), &self.config);

@@ -127,7 +127,7 @@ fn paint_pill_clipped_slice(
 
 fn sample_slice_xs(x_start: f32, x_end: f32, cx_l: f32, cx_r: f32) -> Vec<f32> {
     const CAP_STEPS: usize = 10;
-    let mut xs = Vec::with_capacity(28);
+    let mut xs: Vec<f32> = Vec::with_capacity(28);
     let mut push_x = |x: f32| {
         if xs.last().is_none_or(|&prev| (x - prev).abs() > 0.02) {
             xs.push(x);
