@@ -149,7 +149,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 
 **Verification:**
 - [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` passes.
+- [x] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Checkpoint 1
 
@@ -170,7 +170,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 
 **Verification:**
 - [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` passes.
+- [x] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Checkpoint 1
 
@@ -192,7 +192,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 
 **Verification:**
 - [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` passes.
+- [x] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Task 7
 
@@ -204,8 +204,8 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Estimated scope:** Small (3 files; split `history/` if > 350 prod LOC)
 
 ### Checkpoint 2: Catalog, FUS & Updater
-- [ ] Local Python guards pass.
-- [ ] CI green (`fmt`, `clippy -D warnings`, `test`) on Windows and Linux.
+- [x] Local Python guards pass.
+- [x] CI green (`fmt`, `clippy -D warnings`, `test`) on Windows and Linux.
 
 ### Task 9: `device-bridge` Part 1 (`adb.rs`, `telemetry.rs`, `wireless.rs`)
 **Description:** Decompose the old 1,959-LOC `adb.rs` cleanly into `device/adb.rs` (binary discovery, TCP `:5037` protocol client, device list/shell/reboot commands), `device/telemetry.rs` (`getprop`, battery QR/capacity, storage info parsers), and `device/wireless.rs` (mDNS listing/parsing, QR pairing session generation, pair+connect helpers).
