@@ -225,20 +225,17 @@ impl FlashProgress for AsgardFlashReporter {
             } else {
                 0
             };
+            let total = st.flash_total;
             let cur = st
                 .flash_done
                 .saturating_add(scaled.min(st.part_uncompressed))
-                .min(st.flash_total);
-            (st.sink)(FlashProgressEvent::BytesProgress {
-                current: cur,
-                total: st.flash_total,
-            });
+                .min(total);
+            st.emit(FlashProgressEvent::BytesProgress { current: cur, total });
         } else if st.md5_total > 0 {
-            st.md5_done = st.md5_done.saturating_add(bytes).min(st.md5_total);
-            (st.sink)(FlashProgressEvent::BytesProgress {
-                current: st.md5_done,
-                total: st.md5_total,
-            });
+            let total = st.md5_total;
+            st.md5_done = st.md5_done.saturating_add(bytes).min(total);
+            let current = st.md5_done;
+            st.emit(FlashProgressEvent::BytesProgress { current, total });
         }
     }
 
