@@ -40,5 +40,9 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
 
-    eframe::run_native(APP_NAME, options, Box::new(|_cc| Ok(Box::new(AsgardSmokeApp))))
+    eframe::run_native(
+        APP_NAME,
+        options,
+        Box::new(|_cc| Ok(Box::new(AsgardSmokeApp))),
+    )
 }
