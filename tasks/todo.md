@@ -94,7 +94,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 
 **Verification:**
 - [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass.
+- [x] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass.
 
 **Dependencies:** Checkpoint 0
 
@@ -117,7 +117,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 
 **Verification:**
 - [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` passes.
+- [x] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Task 4
 
@@ -131,9 +131,9 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Estimated scope:** Medium (5 files)
 
 ### Checkpoint 1: Foundation
-- [ ] Local Python guards pass.
-- [ ] CI green (`fmt`, `clippy -D warnings`, `test`) on Windows and Linux.
-- [ ] Confirm zero upward/cyclic imports inside `asgard-core`.
+- [x] Local Python guards pass.
+- [x] CI green (`fmt`, `clippy -D warnings`, `test`) on Windows and Linux.
+- [x] Confirm zero upward/cyclic imports inside `asgard-core`.
 
 ---
 
