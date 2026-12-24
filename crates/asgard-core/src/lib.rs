@@ -5,6 +5,7 @@
 pub mod catalog;
 pub mod crypto;
 pub mod device;
+pub mod download;
 pub mod error;
 pub mod fus;
 pub mod history;
@@ -23,6 +24,10 @@ pub use device::{
     AdbMdnsService, AdbTransport, BatteryStatus, ConnectedSamsungDevice, DeviceConnectionMode,
     DownloadModeSnapshot, adb_pair_and_connect_wireless, adb_reboot_download,
     generate_adb_qr_session, list_adb_mdns_services, scan_connected_samsung_devices,
+};
+pub use download::{
+    DownloadHandle, DownloadOptions, DownloadOutcome, DownloadTarget, JobStage, ProgressSnapshot,
+    SegmentProgress, WorkerProgress, derive_output_filenames, download_and_decrypt,
 };
 pub use error::{AsgardError, FlashErrorCategory, FlashFailureReport, Result};
 pub use fus::resolve_binary_with_fallback;
