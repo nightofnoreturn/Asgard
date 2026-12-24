@@ -8,7 +8,7 @@ use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
 use crate::error::Result;
-use crate::meta::{APP_NAME, CACHE_DIR_NAME, user_agent};
+use crate::meta::user_agent;
 
 /// Public Google Play CSV feed of supported Android devices.
 pub const SUPPORTED_DEVICES_CSV_URL: &str =
@@ -147,7 +147,7 @@ pub fn default_device_cache_path() -> PathBuf {
     #[cfg(target_os = "windows")]
     if let Some(dir) = std::env::var_os("APPDATA").or_else(|| std::env::var_os("LOCALAPPDATA")) {
         return PathBuf::from(dir)
-            .join(APP_NAME)
+            .join(crate::meta::APP_NAME)
             .join("galaxy_devices.json");
     }
     #[cfg(target_os = "macos")]
@@ -155,21 +155,21 @@ pub fn default_device_cache_path() -> PathBuf {
         return PathBuf::from(home)
             .join("Library")
             .join("Application Support")
-            .join(APP_NAME)
+            .join(crate::meta::APP_NAME)
             .join("galaxy_devices.json");
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         if let Some(xdg) = std::env::var_os("XDG_DATA_HOME") {
             return PathBuf::from(xdg)
-                .join(CACHE_DIR_NAME)
+                .join(crate::meta::CACHE_DIR_NAME)
                 .join("galaxy_devices.json");
         }
         if let Some(home) = std::env::var_os("HOME") {
             return PathBuf::from(home)
                 .join(".local")
                 .join("share")
-                .join(CACHE_DIR_NAME)
+                .join(crate::meta::CACHE_DIR_NAME)
                 .join("galaxy_devices.json");
         }
     }
