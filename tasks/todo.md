@@ -143,12 +143,12 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `catalog/devices.rs` (UTF-16LE/UTF-8 CSV decode, Galaxy classification, lineup/model grouping, indexed search, cache persistence) and `renders.rs` (render variant resolution, URL normalization, PNG disk cache), splitting submodules if approaching 350 prod LOC.
 
 **Acceptance criteria:**
-- [ ] Catalog parsing, category/tab classification, search, and cache roundtrip match all UI Browse requirements.
-- [ ] Render cache key generation and cache clearing use centralized paths from `meta.rs`.
-- [ ] Files remain `<= 500` prod LOC (split `catalog/devices/` if needed) with unit tests covering CSV decoding, classification, search, and cache roundtrips.
+- [x] Catalog parsing, category/tab classification, search, and cache roundtrip match all UI Browse requirements.
+- [x] Render cache key generation and cache clearing use centralized paths from `meta.rs`.
+- [x] Files remain `<= 500` prod LOC (split `catalog/devices/` if needed) with unit tests covering CSV decoding, classification, search, and cache roundtrips.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
 - [ ] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Checkpoint 1
@@ -164,12 +164,12 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement embedded-auth white-box key handling, parallel AES-NI `.enc4`/`.enc2` decryption with bounded memory, ZIP extraction (`crypto.rs`), FUS XML request/response parsing (`xml.rs`), and the async FUS HTTP client with nonce/auth refresh and binary fallback (`fus.rs`).
 
 **Acceptance criteria:**
-- [ ] Supports `.enc4` and `.enc2` parallel decryption and extraction cleanly without excessive RAM spikes.
-- [ ] `fus.rs` handles HTTP `401` token refresh cleanly without async recursion bugs.
-- [ ] Unit tests cover crypto key/decrypt roundtrips, XML parsing, and error mapping.
+- [x] Supports `.enc4` and `.enc2` parallel decryption and extraction cleanly without excessive RAM spikes.
+- [x] `fus.rs` handles HTTP `401` token refresh cleanly without async recursion bugs.
+- [x] Unit tests cover crypto key/decrypt roundtrips, XML parsing, and error mapping.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
 - [ ] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Checkpoint 1
@@ -186,12 +186,12 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `history.rs` (build-code decoder, `version.xml` parser, EN/KO changelog URL & HTML parsing, version propagation) and `updater.rs` (GitHub release fetch pointing to `meta::GITHUB_RELEASES_API` / `nightofnoreturn/Asgard` and semver comparison).
 
 **Acceptance criteria:**
-- [ ] Build decoding, downgrade comparison, history parsing, and EN/KO changelog extraction match UI needs with neutral technical comments.
-- [ ] `updater.rs` uses URLs from `meta.rs` and compares semver cleanly.
-- [ ] Unit tests cover build decoding, changelog HTML parsing, version propagation, and semver edge cases.
+- [x] Build decoding, downgrade comparison, history parsing, and EN/KO changelog extraction match UI needs with neutral technical comments.
+- [x] `updater.rs` uses URLs from `meta.rs` and compares semver cleanly.
+- [x] Unit tests cover build decoding, changelog HTML parsing, version propagation, and semver edge cases.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
 - [ ] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Task 7

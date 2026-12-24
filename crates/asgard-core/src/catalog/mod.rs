@@ -1,11 +1,17 @@
-//! Firmware catalog metadata, CSC region lookup, and TAC/IMEI helpers.
+//! Firmware catalog metadata, CSC/TAC lookups, and Galaxy device catalog.
 
 pub mod csc;
+pub mod devices;
 pub mod tac;
 
 use serde::{Deserialize, Serialize};
 
 pub use csc::{CscDb, CscItem, country_name};
+pub use devices::{
+    DeviceCatalog, GalaxyCategory, GalaxyDevice, GalaxyDeviceCache, GalaxyLineupGroup,
+    GalaxyModelGroup, GalaxyTabSubCategory, default_device_cache_path, delete_galaxy_cache,
+    fetch_and_cache_galaxy_devices, load_galaxy_cache,
+};
 pub use tac::ImeiDb;
 
 /// Metadata for a firmware binary returned by the FUS `BINARY_INFORM` endpoint.
