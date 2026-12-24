@@ -21,7 +21,8 @@ pub use catalog::{
 pub use crypto::extract_encrypted_to_folder;
 pub use device::{
     AdbMdnsService, AdbTransport, BatteryStatus, ConnectedSamsungDevice, DeviceConnectionMode,
-    DownloadModeSnapshot,
+    DownloadModeSnapshot, adb_pair_and_connect_wireless, adb_reboot_download,
+    generate_adb_qr_session, list_adb_mdns_services, scan_connected_samsung_devices,
 };
 pub use error::{AsgardError, FlashErrorCategory, FlashFailureReport, Result};
 pub use fus::resolve_binary_with_fallback;

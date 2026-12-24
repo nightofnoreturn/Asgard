@@ -211,12 +211,12 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Decompose the old 1,959-LOC `adb.rs` cleanly into `device/adb.rs` (binary discovery, TCP `:5037` protocol client, device list/shell/reboot commands), `device/telemetry.rs` (`getprop`, battery QR/capacity, storage info parsers), and `device/wireless.rs` (mDNS listing/parsing, QR pairing session generation, pair+connect helpers).
 
 **Acceptance criteria:**
-- [ ] Each file stays well under 500 prod LOC (target `<= 350`) and functions stay `<= 120` LOC.
-- [ ] No imports from `device/wpd.rs` — depends only on `device/types.rs`.
-- [ ] Unit tests cover `adb devices`, `getprop`, battery/capacity parsing, mDNS parsing, and QR session generation.
+- [x] Each file stays well under 500 prod LOC (target `<= 350`) and functions stay `<= 120` LOC.
+- [x] No imports from `device/wpd.rs` — depends only on `device/types.rs`.
+- [x] Unit tests cover `adb devices`, `getprop`, battery/capacity parsing, mDNS parsing, and QR session generation.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
 - [ ] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Checkpoint 1
@@ -232,12 +232,12 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `device/wpd.rs` (Windows MTP/WPD enumeration fallback with clean non-Windows stub, keeping unsafe Win32 COM calls isolated and documented), `device/merge.rs` (deduplicating USB ADB > Wi-Fi ADB > Unauth ADB > WPD devices and top-level `scan_connected_samsung_devices`), and `device/mod.rs`.
 
 **Acceptance criteria:**
-- [ ] Zero cycle between `adb.rs` and `wpd.rs`.
-- [ ] Compiles cleanly on both Windows (`wpd` active) and Linux (no-op stub) with zero `#[allow(dead_code)]`.
-- [ ] Unit tests cover WPD PnP path/serial extraction and deduplication precedence rules.
+- [x] Zero cycle between `adb.rs` and `wpd.rs`.
+- [x] Compiles cleanly on both Windows (`wpd` active) and Linux (no-op stub) with zero `#[allow(dead_code)]`.
+- [x] Unit tests cover WPD PnP path/serial extraction and deduplication precedence rules.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
 - [ ] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass on Windows and Linux.
 
 **Dependencies:** Task 9
