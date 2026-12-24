@@ -230,7 +230,10 @@ impl FlashProgress for AsgardFlashReporter {
                 .flash_done
                 .saturating_add(scaled.min(st.part_uncompressed))
                 .min(total);
-            st.emit(FlashProgressEvent::BytesProgress { current: cur, total });
+            st.emit(FlashProgressEvent::BytesProgress {
+                current: cur,
+                total,
+            });
         } else if st.md5_total > 0 {
             let total = st.md5_total;
             st.md5_done = st.md5_done.saturating_add(bytes).min(total);
