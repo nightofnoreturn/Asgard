@@ -189,8 +189,10 @@ mod tests {
             ..Default::default()
         };
         let issues = validate_flash_preflight(&slots, Some(&higher_bin));
-        assert!(issues.iter().any(
-            |i| matches!(i, FlashSafetyIssue::Blocked(m) if m.contains("Downgrade blocked"))
-        ));
+        assert!(
+            issues.iter().any(
+                |i| matches!(i, FlashSafetyIssue::Blocked(m) if m.contains("Downgrade blocked"))
+            )
+        );
     }
 }
