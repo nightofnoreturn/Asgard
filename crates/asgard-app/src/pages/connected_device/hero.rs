@@ -42,7 +42,7 @@ fn paint_official_render_hero(ui: &mut Ui, texture: &egui::TextureHandle) {
     if !ui.is_rect_visible(outer) {
         return;
     }
-    let tex_sz = texture.size_vec2();
+    let tex_sz = texture.resolution_vec2();
     let draw_size = if tex_sz.x > 0.0 && tex_sz.y > 0.0 {
         let scale = (outer.width() / tex_sz.x).min(outer.height() / tex_sz.y);
         tex_sz * scale

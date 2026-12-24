@@ -15,6 +15,7 @@ pub use device::{
 };
 pub use download::{DownloadLaunchParams, spawn_firmware_download};
 pub use flash::{
-    push_flash_log, spawn_flash_execution, spawn_probe_download_mode_device,
-    spawn_reboot_to_download_mode, spawn_verify_flash_slot_md5,
+    spawn_flash_execution, spawn_probe_download_mode_device, spawn_reboot_to_download_mode,
+    spawn_verify_flash_slot_md5,
 };
+pub(crate) use flash::push_flash_log;

@@ -348,9 +348,10 @@ impl FlashErrorDialogState {
 
 impl From<FlashFailureReport> for FlashErrorDialogState {
     fn from(r: FlashFailureReport) -> Self {
+        let body = r.dialog_body();
         Self {
             title: r.title,
-            body: r.dialog_body(),
+            body,
         }
     }
 }
