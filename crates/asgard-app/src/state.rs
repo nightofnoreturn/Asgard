@@ -167,7 +167,7 @@ pub enum BrowseStep {
 pub enum FirmwareBinaryInfoState {
     Loading,
     Ready(BinaryFileInfo),
-    Unavailable(String),
+    Unavailable,
 }
 
 /// Persisted record representing a completed firmware download.

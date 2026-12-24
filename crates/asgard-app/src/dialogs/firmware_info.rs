@@ -159,7 +159,7 @@ fn render_software_rows(
                 detect_encryption_label(info),
             );
         }
-        FirmwareBinaryInfoState::Unavailable(_) => {
+        FirmwareBinaryInfoState::Unavailable => {
             append_software_row(ui, &mut has_rows, "Size", "Unavailable");
         }
         FirmwareBinaryInfoState::Loading => {}

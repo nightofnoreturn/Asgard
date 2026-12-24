@@ -149,7 +149,7 @@ pub fn spawn_fetch_firmware_binary_info(
 
         let next_state = match result {
             Ok((_, info)) => FirmwareBinaryInfoState::Ready(info),
-            Err(err) => FirmwareBinaryInfoState::Unavailable(err.to_string()),
+            Err(_) => FirmwareBinaryInfoState::Unavailable,
         };
 
         if let Ok(mut guard) = shared.lock() {
