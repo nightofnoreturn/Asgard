@@ -499,13 +499,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `pages/settings/` (`mod.rs`, `root.rs`, `advanced.rs` including Custom IMEI, Language, Theme, Cache management), `pages/about.rs` (About & Open Source Licenses referencing `meta.rs`), and `tasks/updater.rs`; finish wiring all pages/dialogs/windows into `shell.rs` and `pages/mod.rs`, and add a concise, neutral `README.md`.
 
 **Acceptance criteria:**
-- [ ] All 5 top-level pages (`Browse`, `Pair Device`, `Downloads`, `Flash`, `Settings`) plus dynamic Connected Device pages, dialogs, and Download Manager windows are reachable from `shell.rs`.
-- [ ] `About` and `Open Source Licenses` properly credit upstream open-source projects using neutral factual attribution and `Asgard` repo URLs.
-- [ ] `README.md` accurately describes Asgard V1 features, build/CI flow, and credits.
+- [x] All 5 top-level pages (`Browse`, `Pair Device`, `Downloads`, `Flash`, `Settings`) plus dynamic Connected Device pages, dialogs, and Download Manager windows are reachable from `shell.rs`.
+- [x] `About` and `Open Source Licenses` properly credit upstream open-source projects using neutral factual attribution and `Asgard` repo URLs.
+- [x] `README.md` accurately describes Asgard V1 features, build/CI flow, and credits.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass across the entire repository.
-- [ ] CI check: full Windows + Linux workflow passes (`fmt`, `clippy -D warnings`, `test`, `audit`, release binaries).
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass across the entire repository.
+- [x] CI check: full Windows + Linux workflow passes (`fmt`, `clippy -D warnings`, `test`, `audit`, release binaries).
 
 **Dependencies:** Task 18, Task 20
 
@@ -520,8 +520,8 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Estimated scope:** Medium (5 core files + 3 small wiring/doc updates)
 
 ### Checkpoint 6: Asgard V1 Release Readiness
-- [ ] All tasks 1–21 complete and checked off.
-- [ ] `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass cleanly.
-- [ ] GitHub Actions CI green on both `windows-latest` and `ubuntu-latest` (`fmt`, `clippy -D warnings`, `test`, `audit`, release build + artifacts).
-- [ ] Record Windows and Linux release binary sizes in `CONSTRAINTS.md` ratchet table.
-- [ ] Verify every Success Criterion in `spec/SPEC-v1.md` is met with zero banned terms or unused exports.
+- [x] All tasks 1–21 complete and checked off.
+- [x] `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass cleanly.
+- [x] GitHub Actions CI green on both `windows-latest` and `ubuntu-latest` (`fmt`, `clippy -D warnings`, `test`, `audit`, release build + artifacts).
+- [x] Record Windows and Linux release binary sizes in `CONSTRAINTS.md` ratchet table.
+- [x] Verify every Success Criterion in `spec/SPEC-v1.md` is met with zero banned terms or unused exports.

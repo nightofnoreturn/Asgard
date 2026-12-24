@@ -34,8 +34,8 @@ Ratchet metrics: baselines are recorded when the corresponding milestone lands, 
 | Metric | Baseline | Direction |
 | --- | --- | --- |
 | `asgard-core` unit test count | 56 (Checkpoint 4, CI run `51516252474`) | must not fall |
-| Windows release binary size (`asgard-app.exe`) | TBD (record on first release CI build) | monitor / justify growth > 10% |
-| Linux release binary size (`asgard-app`) | TBD (record on first release CI build) | monitor / justify growth > 10% |
+| Windows release binary size (`asgard-app.exe`) | 19.48 MiB (20,422,656 bytes; Checkpoint 6, CI run `51538005273`) | monitor / justify growth > 10% |
+| Linux release binary size (`asgard-app`) | 37.93 MiB (39,772,944 bytes; Checkpoint 6, CI run `51538005273`) | monitor / justify growth > 10% |
 
 ## Exceptions
 

@@ -196,11 +196,14 @@ def check_constraints_weakened(
 
     added_bullets = [txt.strip() for _, txt in added_constraints if txt.lstrip().startswith("- ")]
     added_nums_by_key: dict[str, list[float]] = {}
+    added_rows_by_key: dict[str, list[str]] = {}
     for ln, txt in added_constraints:
         if EXCEPTION_ROW_RE.match(txt.strip()) and "| id |" not in txt.lower():
             findings.append(("constraints-new-exception", f"CONSTRAINTS.md:{ln}"))
         if txt.lstrip().startswith("|"):
-            key = txt.strip().strip("|").split("|")[0].strip().lower()
+            cols = [c.strip() for c in txt.strip().strip("|").split("|")]
+            key = cols[0].lower()
+            added_rows_by_key[key] = cols
             nums = [float(n) for n in NUMBER_RE.findall(txt)]
             if nums:
                 added_nums_by_key[key] = nums
@@ -212,7 +215,17 @@ def check_constraints_weakened(
             if not any(b.startswith(prefix) for b in added_bullets):
                 findings.append(("constraints-floor-removed", f"CONSTRAINTS.md:{ln}"))
         elif stripped.startswith("|") and "| id |" not in stripped.lower():
-            key = stripped.strip("|").split("|")[0].strip().lower()
+            old_cols = [c.strip() for c in stripped.strip("|").split("|")]
+            key = old_cols[0].lower()
+            new_cols = added_rows_by_key.get(key)
+            if (
+                len(old_cols) >= 3
+                and old_cols[1].lower().startswith("tbd")
+                and new_cols is not None
+                and len(new_cols) >= 3
+                and new_cols[2] == old_cols[2]
+            ):
+                continue
             old_nums = [float(n) for n in NUMBER_RE.findall(stripped)]
             if not old_nums:
                 continue
