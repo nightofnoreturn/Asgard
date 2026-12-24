@@ -304,13 +304,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Inspect upstream `samloader-rs` (`v3.0.1` rev `56156d189c5451418bb18b6d646ca0ef6fa4b24d`) APIs first, then implement `flash/slots.rs` (BL/AP/CP/CSC/HOME_CSC scanning & selection), `flash/config.rs` (`.ini` persistence), `flash/preflight.rs` (safety checks & binary/model extraction), and `flash/errors.rs` (error classification into actionable reports).
 
 **Acceptance criteria:**
-- [ ] Error classification matches `samloader-odin v3.0.1` `error.rs` variants cleanly without hacks or deprecated calls.
-- [ ] Zero upward imports into `asgard-core::error` (avoids the old `error <-> odin` cycle).
-- [ ] Unit tests cover slot scanning, HOME_CSC vs CSC wipe detection, `.ini` roundtrip, preflight validation, and error classification.
+- [x] Error classification matches `samloader-odin v3.0.1` `error.rs` variants cleanly without hacks or deprecated calls.
+- [x] Zero upward imports into `asgard-core::error` (avoids the old `error <-> odin` cycle).
+- [x] Unit tests cover slot scanning, HOME_CSC vs CSC wipe detection, `.ini` roundtrip, preflight validation, and error classification.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` passes.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Checkpoint 2, Checkpoint 3
 
@@ -326,13 +326,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `flash/reporter.rs` (progress adapter matching `samloader-odin v3.0.1` `progress.rs`/`FlashEvent`), `flash/wake_lock.rs` (isolated OS sleep inhibition for Windows/Linux), `flash/executor.rs` (device probe, reboot, MD5 verifier, safe flash orchestrator), `flash/mod.rs`, and audit `crates/asgard-core/src/lib.rs` exports so only UI-consumed items are public.
 
 **Acceptance criteria:**
-- [ ] Flash progress/event adapter compiles cleanly against `samloader-odin v3.0.1` on Windows and Linux.
-- [ ] `wake_lock.rs` isolates platform FFI cleanly with Drop restoration guarantees.
-- [ ] `lib.rs` exposes a minimal, intentional public API with zero unused legacy re-exports.
+- [x] Flash progress/event adapter compiles cleanly against `samloader-odin v3.0.1` on Windows and Linux.
+- [x] `wake_lock.rs` isolates platform FFI cleanly with Drop restoration guarantees.
+- [x] `lib.rs` exposes a minimal, intentional public API with zero unused legacy re-exports.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass on Windows and Linux.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass on Windows and Linux.
 
 **Dependencies:** Task 13
 
@@ -346,9 +346,9 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Estimated scope:** Medium (5 files)
 
 ### Checkpoint 4: `asgard-core` Complete
-- [ ] Local Python guards pass across all of `asgard-core`.
-- [ ] CI green (`fmt`, `clippy -D warnings`, `test`, `audit`) on Windows and Linux.
-- [ ] Record baseline `asgard-core` unit test count in `CONSTRAINTS.md` ratchet table.
+- [x] Local Python guards pass across all of `asgard-core`.
+- [x] CI green (`fmt`, `clippy -D warnings`, `test`, `audit`) on Windows and Linux.
+- [x] Record baseline `asgard-core` unit test count in `CONSTRAINTS.md` ratchet table.
 
 ### Task 15: `ui-shell` Part 1 (`state.rs`, `i18n.rs`, `theme.rs`, `fonts.rs`, `crash.rs`)
 **Description:** Build core UI shell modules cleanly: `state.rs` (clean `AppConfig` without dead `manual_fw`, contiguous `AppPage` IDs, UI state structs), `i18n.rs` (EN/KO translation helpers), `theme.rs` (adaptive accent Light `#0072DE` / Dark `#3E91FF` + `egui-twoui` theme sync), `fonts.rs` (CJK fallback loader), and `crash.rs` (isolated Win32 SEH handler + panic hook).
