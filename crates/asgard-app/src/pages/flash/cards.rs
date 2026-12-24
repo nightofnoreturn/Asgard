@@ -11,6 +11,7 @@ use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
 use super::format_slot_added_log;
+use crate::i18n::{t, tf};
 use crate::shell::AsgardApp;
 use crate::state::FlashUiState;
 use crate::tasks::{push_flash_log, spawn_verify_flash_slot_md5};
@@ -75,8 +76,9 @@ impl AsgardApp {
                         .max_rect(header_rect)
                         .layout(Layout::left_to_right(Align::Center)),
                 );
+                let locale = self.config.locale();
                 hdr.label(
-                    RichText::new("Log")
+                    RichText::new(t(locale, "flash.card.log"))
                         .font(font_id(&hdr, 15.0, TwoUiFontWeight::SemiBold))
                         .color(p.text_primary),
                 );
@@ -147,7 +149,7 @@ impl AsgardApp {
                     .size(CLEAR_PILL_HEIGHT)
                     .icon_size(20.0)
                     .tint(p.text_primary)
-                    .tooltip("Clear log");
+                    .tooltip(t(locale, "flash.tooltip.clear_log"));
                 if clear_ui.add_enabled(can_clear, btn).clicked()
                     && let Ok(mut guard) = self.shared.lock()
                 {
@@ -188,7 +190,7 @@ impl AsgardApp {
                         .layout(Layout::left_to_right(Align::Center)),
                 );
                 hdr.label(
-                    RichText::new("Binary")
+                    RichText::new(t(self.config.locale(), "flash.card.binary"))
                         .font(font_id(&hdr, 15.0, TwoUiFontWeight::SemiBold))
                         .color(p.text_primary),
                 );
@@ -231,6 +233,7 @@ impl AsgardApp {
                 .max_rect(btn_rect)
                 .layout(Layout::left_to_right(Align::Center)),
         );
+        let locale = self.config.locale();
         let pick_btn = TwoUiButton::contained_primary(slot.label())
             .min_size(vec2(SLOT_BTN_WIDTH, SLOT_ROW_HEIGHT))
             .loading(verifying)
@@ -239,7 +242,7 @@ impl AsgardApp {
             && !is_flashing
             && !verifying
             && let Some(file) = rfd::FileDialog::new()
-                .add_filter("Firmware Archive", &["md5", "tar"])
+                .add_filter(t(locale, "flash.filter.archive"), &["md5", "tar"])
                 .pick_file()
         {
             if self.flash.options.verify_md5 {
@@ -295,9 +298,13 @@ impl AsgardApp {
                 .font(font_id(&edit_ui, 13.5, TwoUiFontWeight::Regular))
                 .text_color(p.text_primary)
                 .hint_text(
-                    RichText::new(format!("Select {} binary", slot.label()))
-                        .font(font_id(&edit_ui, 13.0, TwoUiFontWeight::Regular))
-                        .color(p.text_muted),
+                    RichText::new(tf(
+                        locale,
+                        "flash.hint.select_binary",
+                        &[("slot", slot.label())],
+                    ))
+                    .font(font_id(&edit_ui, 13.0, TwoUiFontWeight::Regular))
+                    .color(p.text_muted),
                 ),
         );
 
@@ -315,7 +322,7 @@ impl AsgardApp {
                 .size(24.0)
                 .icon_size(12.0)
                 .tint(p.text_muted)
-                .tooltip("Clear");
+                .tooltip(t(locale, "common.clear"));
             if close_ui
                 .add_enabled(!is_flashing && !verifying, close_btn)
                 .clicked()

@@ -7,7 +7,7 @@ use egui::{Margin, Ui};
 use egui_twoui::prelude::*;
 
 use super::SettingsChoiceDialog;
-use crate::i18n::tr;
+use crate::i18n::{Locale, t, tf};
 use crate::shell::AsgardApp;
 use crate::state::SettingsSubPage;
 use crate::tasks::spawn_check_app_update;
@@ -54,16 +54,16 @@ impl AsgardApp {
             ),
             Err(_) => (false, false, false, None),
         };
-        let korean = self.config.is_korean();
+        let locale = self.config.locale();
 
-        self.render_appearance_card(ui, korean);
+        self.render_appearance_card(ui, locale);
         ui.add_space(12.0);
-        self.render_download_prefs_card(ui, korean, is_busy);
-        self.render_integrity_card(ui, korean, is_busy);
+        self.render_download_prefs_card(ui, locale, is_busy);
+        self.render_integrity_card(ui, locale, is_busy);
         ui.add_space(12.0);
         self.render_subpages_card(
             ui,
-            korean,
+            locale,
             update_available,
             update_checking,
             latest_version.as_deref(),
@@ -73,22 +73,25 @@ impl AsgardApp {
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
-                let label = tr(korean, "Reset settings", "설정 초기화");
+                let label = t(locale, "settings.reset");
                 if ui.add(CardItem::new(label).enabled(!is_busy)).clicked() {
                     self.settings.reset_dialog_open = true;
                 }
             });
     }
 
-    fn render_appearance_card(&mut self, ui: &mut Ui, korean: bool) {
+    fn render_appearance_card(&mut self, ui: &mut Ui, locale: Locale) {
         let theme_label = if self.config.follow_system {
-            tr(korean, "System", "시스템")
+            t(locale, "settings.theme.system")
         } else if self.config.dark_mode {
-            tr(korean, "Dark", "다크")
+            t(locale, "settings.theme.dark")
         } else {
-            tr(korean, "Light", "라이트")
+            t(locale, "settings.theme.light")
         };
-        let lang_label = if korean { "한국어" } else { "English" };
+        let lang_label = match locale {
+            Locale::Ko => "한국어",
+            Locale::En => "English",
+        };
         let has_region = self.config.default_region_csc.is_some();
         let region_label = match self.config.default_region_csc.as_deref() {
             Some(code) => self
@@ -96,26 +99,26 @@ impl AsgardApp {
                 .find_exact(code)
                 .map(|item| item.region_label())
                 .unwrap_or_else(|| code.to_owned()),
-            None => tr(korean, "Not set", "설정 안 됨").to_owned(),
+            None => t(locale, "settings.not_set").to_owned(),
         };
 
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
-                let theme_item = CardItem::new(tr(korean, "Theme", "테마"))
+                let theme_item = CardItem::new(t(locale, "settings.theme"))
                     .summary(theme_label)
                     .summary_highlight(true);
                 if ui.add(theme_item).clicked() {
                     self.settings.choice_dialog = Some(SettingsChoiceDialog::Theme);
                 }
-                let lang_item = CardItem::new(tr(korean, "Language", "언어"))
+                let lang_item = CardItem::new(t(locale, "settings.language"))
                     .summary(lang_label)
                     .summary_highlight(true)
                     .top_divider(true);
                 if ui.add(lang_item).clicked() {
                     self.settings.choice_dialog = Some(SettingsChoiceDialog::Language);
                 }
-                let region_item = CardItem::new(tr(korean, "Default region", "기본 지역"))
+                let region_item = CardItem::new(t(locale, "settings.default_region"))
                     .summary(region_label)
                     .summary_highlight(has_region)
                     .top_divider(true);
@@ -126,7 +129,7 @@ impl AsgardApp {
             });
     }
 
-    fn render_download_prefs_card(&mut self, ui: &mut Ui, korean: bool, is_busy: bool) {
+    fn render_download_prefs_card(&mut self, ui: &mut Ui, locale: Locale, is_busy: bool) {
         let output_dir_display = {
             let trimmed = self.config.output_dir.trim();
             if trimmed.is_empty() {
@@ -136,18 +139,18 @@ impl AsgardApp {
             }
         };
         let post_dl_label = if !self.config.decrypt_after_download {
-            tr(korean, "Keep encrypted (.enc4)", "암호화 유지 (.enc4)")
+            t(locale, "settings.after.keep_enc")
         } else if self.config.extract_to_folder {
-            tr(korean, "Extract to folder", "폴더에 압축 해제")
+            t(locale, "settings.after.extract")
         } else {
-            tr(korean, "Decrypt to .zip", ".zip으로 복호화")
+            t(locale, "settings.after.decrypt")
         };
         let connections_label = format!("{}", self.config.connections.clamp(1, 32));
 
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
-                let dir_item = CardItem::new(tr(korean, "Output folder", "저장 폴더"))
+                let dir_item = CardItem::new(t(locale, "settings.output_folder"))
                     .summary(output_dir_display)
                     .summary_highlight(true)
                     .enabled(!is_busy);
@@ -161,7 +164,7 @@ impl AsgardApp {
                         self.config.output_dir = folder.display().to_string();
                     }
                 }
-                let after_item = CardItem::new(tr(korean, "After download", "다운로드 후"))
+                let after_item = CardItem::new(t(locale, "settings.after_download"))
                     .summary(post_dl_label)
                     .summary_highlight(true)
                     .top_divider(true)
@@ -169,7 +172,7 @@ impl AsgardApp {
                 if ui.add(after_item).clicked() {
                     self.settings.choice_dialog = Some(SettingsChoiceDialog::AfterDownload);
                 }
-                let conn_item = CardItem::new(tr(korean, "Connections", "연결 수"))
+                let conn_item = CardItem::new(t(locale, "settings.connections"))
                     .summary(connections_label)
                     .summary_highlight(true)
                     .top_divider(true)
@@ -187,18 +190,14 @@ impl AsgardApp {
         TwoUiPreferenceCaption::new(&preview).show(ui);
     }
 
-    fn render_integrity_card(&mut self, ui: &mut Ui, korean: bool, is_busy: bool) {
-        let busy_hint = tr(
-            korean,
-            "Unavailable while a task is running",
-            "작업 중에는 변경 불가",
-        );
+    fn render_integrity_card(&mut self, ui: &mut Ui, locale: Locale, is_busy: bool) {
+        let busy_hint = t(locale, "settings.busy_hint");
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 let mut verify_sw = SwitchItem::new(
                     &mut self.config.verify_checksums,
-                    tr(korean, "Verify checksum", "체크섬 검증"),
+                    t(locale, "settings.verify_checksum"),
                 )
                 .enabled(!is_busy);
                 if is_busy {
@@ -209,14 +208,14 @@ impl AsgardApp {
                 let del_enabled = !is_busy && self.config.decrypt_after_download;
                 let mut del_sw = SwitchItem::new(
                     &mut self.config.delete_encrypted,
-                    tr(korean, "Delete .enc4 / .enc2", ".enc4 / .enc2 삭제"),
+                    t(locale, "settings.delete_enc"),
                 )
                 .top_divider(true)
                 .enabled(del_enabled);
                 if is_busy {
                     del_sw = del_sw.summary(busy_hint);
                 } else if !self.config.decrypt_after_download {
-                    let hint = tr(korean, "Requires decryption", "복호화 시 활성화");
+                    let hint = t(locale, "settings.requires_decryption");
                     del_sw = del_sw.summary(hint);
                 }
                 del_sw.show(ui);
@@ -226,35 +225,34 @@ impl AsgardApp {
     fn render_subpages_card(
         &mut self,
         ui: &mut Ui,
-        korean: bool,
+        locale: Locale,
         update_available: bool,
         update_checking: bool,
         latest_version: Option<&str>,
     ) {
         let mut overrides = Vec::new();
         if !self.config.imei.trim().is_empty() {
-            overrides.push(tr(korean, "Custom IMEI", "IMEI 지정"));
+            overrides.push(t(locale, "settings.override.imei"));
         }
         if self.config.allow_mismatch {
-            overrides.push(tr(korean, "Mismatch", "불일치 허용"));
+            overrides.push(t(locale, "settings.override.mismatch"));
         }
         if self.config.allow_lower_binary {
-            overrides.push(tr(korean, "Lower binary", "하위 바이너리"));
+            overrides.push(t(locale, "settings.override.lower_binary"));
         }
         let has_overrides = !overrides.is_empty();
         let adv_summary = if has_overrides {
             overrides.join(" · ")
         } else {
-            tr(korean, "Device catalog, FUS, IMEI", "기기 목록, FUS, IMEI").to_owned()
+            t(locale, "settings.adv_default_summary").to_owned()
         };
         let about_summary = if update_available {
             match latest_version {
-                Some(v) if korean => format!("새 버전 가능 (v{v})"),
-                Some(v) => format!("Update available (v{v})"),
-                None => tr(korean, "Update available", "업데이트 가능").to_owned(),
+                Some(v) => tf(locale, "settings.update_available_ver", &[("version", v)]),
+                None => t(locale, "device.update_available").to_owned(),
             }
         } else if update_checking {
-            tr(korean, "Checking for updates", "업데이트 확인 중").to_owned()
+            t(locale, "settings.update_checking").to_owned()
         } else {
             format!("v{APP_VERSION}")
         };
@@ -262,13 +260,13 @@ impl AsgardApp {
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
-                let adv_item = CardItem::new(tr(korean, "Advanced", "고급"))
+                let adv_item = CardItem::new(t(locale, "nav.settings_advanced"))
                     .summary(adv_summary)
                     .summary_highlight(has_overrides);
                 if ui.add(adv_item).clicked() {
                     self.settings_sub_page = SettingsSubPage::Advanced;
                 }
-                let about_label = tr(korean, "About Asgard", "Asgard 정보");
+                let about_label = t(locale, "settings.about_title");
                 let mut about_item = CardItem::new(about_label)
                     .summary(about_summary)
                     .summary_highlight(update_available)

@@ -15,6 +15,7 @@ use asgard_core::{
 use egui::{Margin, Ui};
 use egui_twoui::prelude::*;
 
+use crate::i18n::t;
 use crate::shell::AsgardApp;
 use crate::state::{AppPage, FlashErrorDialogState, FlashUiState};
 use crate::tasks::{push_flash_log, spawn_verify_flash_slot_md5};
@@ -188,11 +189,13 @@ impl AsgardApp {
     }
 
     fn render_flash_options_tab(&mut self, ui: &mut Ui, flash_snap: &FlashUiState) {
+        let locale = self.config.locale();
         let is_flashing = flash_snap.flashing;
         let mut master_on = self.flash.options_unlocked;
         ui.add_enabled(
             !is_flashing,
-            TwoUiSwitchBar::new(&mut master_on).labels("On", "Off"),
+            TwoUiSwitchBar::new(&mut master_on)
+                .labels(t(locale, "common.on"), t(locale, "common.off")),
         );
 
         if !master_on {
@@ -202,29 +205,38 @@ impl AsgardApp {
             self.flash.tab_idx = 0;
             self.flash.options_tap_count = 0;
             self.toast
-                .show_message(ui.ctx(), "Safe flash defaults restored", 2.2);
+                .show_message(ui.ctx(), t(locale, "flash.toast.defaults_restored"), 2.2);
             return;
         }
 
         let prev_opts = self.flash.options;
-        SectionHeader::new("Safe options").show(ui);
+        SectionHeader::new(t(locale, "flash.options.section")).show(ui);
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 4))
             .show(ui, |ui| {
-                SwitchItem::new(&mut self.flash.options.auto_reboot, "Auto Reboot")
-                    .summary("Reboot device automatically after flashing completes")
-                    .enabled(!is_flashing)
-                    .show(ui);
-                SwitchItem::new(&mut self.flash.options.verify_md5, "Verify MD5")
-                    .summary("Verify package MD5 checksum before flashing")
-                    .top_divider(true)
-                    .enabled(!is_flashing)
-                    .show(ui);
-                SwitchItem::new(&mut self.flash.options.device_info_only, "DeviceInfo only")
-                    .summary("Inspect device details and PIT without writing any data")
-                    .top_divider(true)
-                    .enabled(!is_flashing)
-                    .show(ui);
+                SwitchItem::new(
+                    &mut self.flash.options.auto_reboot,
+                    t(locale, "flash.options.auto_reboot"),
+                )
+                .summary(t(locale, "flash.options.auto_reboot_summary"))
+                .enabled(!is_flashing)
+                .show(ui);
+                SwitchItem::new(
+                    &mut self.flash.options.verify_md5,
+                    t(locale, "flash.options.verify_md5"),
+                )
+                .summary(t(locale, "flash.options.verify_md5_summary"))
+                .top_divider(true)
+                .enabled(!is_flashing)
+                .show(ui);
+                SwitchItem::new(
+                    &mut self.flash.options.device_info_only,
+                    t(locale, "flash.options.device_info_only"),
+                )
+                .summary(t(locale, "flash.options.device_info_only_summary"))
+                .top_divider(true)
+                .enabled(!is_flashing)
+                .show(ui);
             });
         if self.flash.options != prev_opts {
             let _ = save_flash_options_ini(&default_flash_options_ini_path(), &self.flash.options);

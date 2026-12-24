@@ -5,7 +5,7 @@ use egui_twoui::prelude::*;
 
 use super::SettingsChoiceDialog;
 use super::root::connection_preset_index;
-use crate::i18n::tr;
+use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
 use crate::state::{AppConfig, SnackAction};
 use crate::theme::sync_theme;
@@ -23,14 +23,14 @@ impl AsgardApp {
         let Some(kind) = self.settings.choice_dialog else {
             return;
         };
-        let korean = self.config.is_korean();
+        let locale = self.config.locale();
         let (title, options, current_idx) = match kind {
             SettingsChoiceDialog::Theme => (
-                tr(korean, "Theme", "테마"),
+                t(locale, "settings.theme"),
                 vec![
-                    tr(korean, "System", "시스템"),
-                    tr(korean, "Light", "라이트"),
-                    tr(korean, "Dark", "다크"),
+                    t(locale, "settings.theme.system"),
+                    t(locale, "settings.theme.light"),
+                    t(locale, "settings.theme.dark"),
                 ],
                 if self.config.follow_system {
                     0
@@ -41,16 +41,16 @@ impl AsgardApp {
                 },
             ),
             SettingsChoiceDialog::Language => (
-                tr(korean, "Language", "언어"),
+                t(locale, "settings.language"),
                 vec!["English", "한국어"],
-                usize::from(korean),
+                usize::from(locale == Locale::Ko),
             ),
             SettingsChoiceDialog::AfterDownload => (
-                tr(korean, "After download", "다운로드 후"),
+                t(locale, "settings.after_download"),
                 vec![
-                    tr(korean, "Extract to folder", "폴더에 압축 해제"),
-                    tr(korean, "Decrypt to .zip", ".zip으로 복호화"),
-                    tr(korean, "Keep encrypted (.enc4)", "암호화 유지 (.enc4)"),
+                    t(locale, "settings.after.extract"),
+                    t(locale, "settings.after.decrypt"),
+                    t(locale, "settings.after.keep_enc"),
                 ],
                 if !self.config.decrypt_after_download {
                     2
@@ -61,7 +61,7 @@ impl AsgardApp {
                 },
             ),
             SettingsChoiceDialog::Connections => (
-                tr(korean, "Connections", "연결 수"),
+                t(locale, "settings.connections"),
                 vec!["4", "8", "16"],
                 connection_preset_index(self.config.connections),
             ),
@@ -71,7 +71,7 @@ impl AsgardApp {
         let mut picked = None;
         TwoUiDialog::new("asgard_settings_choice_dialog", title)
             .width(360.0)
-            .action(DialogAction::cancel(tr(korean, "Cancel", "취소")))
+            .action(DialogAction::cancel(t(locale, "common.cancel")))
             .show(ctx, &mut open, |ui| {
                 for (idx, opt) in options.iter().enumerate() {
                     let radio = RadioItem::new(current_idx == idx, *opt).top_divider(idx > 0);
@@ -141,16 +141,16 @@ impl AsgardApp {
         if !self.settings.imei_dialog_open {
             return;
         }
-        let korean = self.config.is_korean();
+        let locale = self.config.locale();
         let mut submitted = false;
         let draft = &mut self.settings.imei_draft;
-        let title = tr(korean, "Custom IMEI", "사용자 지정 IMEI");
+        let title = t(locale, "settings.override.imei");
         let action = TwoUiDialog::new("asgard_settings_imei_dialog", title)
             .width(380.0)
-            .action(DialogAction::cancel(tr(korean, "Cancel", "취소")))
-            .action(DialogAction::primary(tr(korean, "Save", "저장")))
+            .action(DialogAction::cancel(t(locale, "common.cancel")))
+            .action(DialogAction::primary(t(locale, "common.save")))
             .show(ctx, &mut self.settings.imei_dialog_open, |ui| {
-                let placeholder = tr(korean, "Auto (leave empty)", "자동 (비워 두기)");
+                let placeholder = t(locale, "settings.adv.imei_placeholder");
                 let resp = TwoUiTextField::new("asgard_settings_imei_tf", draft)
                     .placeholder(placeholder)
                     .clearable(true)
@@ -172,24 +172,24 @@ impl AsgardApp {
         }
         let p = &theme_from_ctx(ctx).palette;
         let has_default = self.config.default_region_csc.is_some();
-        let korean = self.config.is_korean();
+        let locale = self.config.locale();
         let mut picked_code = None;
 
-        let title = tr(korean, "Default region", "기본 지역");
+        let title = t(locale, "settings.default_region");
         let mut dlg = TwoUiDialog::new("asgard_settings_default_region_dialog", title).width(440.0);
         if has_default {
             dlg = dlg
-                .action(DialogAction::destructive(tr(korean, "Clear", "지우기")))
-                .action(DialogAction::cancel(tr(korean, "Close", "닫기")));
+                .action(DialogAction::destructive(t(locale, "common.clear")))
+                .action(DialogAction::cancel(t(locale, "common.close")));
         } else {
-            dlg = dlg.action(DialogAction::cancel(tr(korean, "Close", "닫기")));
+            dlg = dlg.action(DialogAction::cancel(t(locale, "common.close")));
         }
 
         let query = &mut self.settings.region_query;
         let csc_db = &self.csc_db;
         let action = dlg.show(ctx, &mut self.settings.region_dialog_open, |ui| {
             let _ = TwoUiSearchBar::new(query)
-                .hint(tr(korean, "Search", "검색"))
+                .hint(t(locale, "common.search"))
                 .show(ui);
             ui.add_space(8.0);
             let ordered = csc_db.search(query);
@@ -198,7 +198,7 @@ impl AsgardApp {
                 .max_height(300.0)
                 .show(ui, |ui| {
                     if ordered.is_empty() {
-                        let empty = tr(korean, "No results", "검색 결과 없음");
+                        let empty = t(locale, "common.no_results");
                         ui.label(
                             RichText::new(empty)
                                 .font(font_id(ui, 14.0, TwoUiFontWeight::Medium))
@@ -234,25 +234,21 @@ impl AsgardApp {
     }
 
     fn render_settings_reset_dialog(&mut self, ctx: &egui::Context) {
-        let korean = self.config.is_korean();
-        let title = tr(korean, "Reset settings?", "설정 초기화?");
-        let body = tr(
-            korean,
-            "Restore theme, language, download folder, and FUS defaults?",
-            "테마, 언어, 다운로드 폴더 및 FUS 기본값을 복원합니다.",
-        );
+        let locale = self.config.locale();
+        let title = t(locale, "settings.reset_confirm_title");
+        let body = t(locale, "settings.reset_confirm_body");
         if TwoUiDialog::new("asgard_reset_dialog", title)
             .body(body)
-            .action(DialogAction::cancel(tr(korean, "Cancel", "취소")))
-            .action(DialogAction::destructive(tr(korean, "Reset", "초기화")))
+            .action(DialogAction::cancel(t(locale, "common.cancel")))
+            .action(DialogAction::destructive(t(locale, "common.reset")))
             .show(ctx, &mut self.settings.reset_dialog_open, |_| {})
             == Some(1)
         {
             let prev = self.config.clone();
             self.config = AppConfig::default();
             sync_theme(ctx, &self.config);
-            let done = tr(korean, "Settings reset", "설정이 초기화됨");
-            let undo = tr(korean, "Undo", "실행 취소");
+            let done = t(locale, "settings.reset_done");
+            let undo = t(locale, "common.undo");
             self.show_snackbar_with_action(
                 ctx,
                 done,

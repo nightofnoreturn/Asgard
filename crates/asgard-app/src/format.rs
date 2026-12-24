@@ -5,6 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use asgard_core::HistoryItem;
 
+use crate::i18n::{Locale, month_short, t, tf, tp, weekday_short};
 use crate::state::DownloadJobRecord;
 
 /// Extracts the first contiguous decimal version token from an OS version string.
@@ -65,7 +66,7 @@ pub fn format_tile_date(item: &HistoryItem) -> String {
 }
 
 /// Formats a Unix timestamp as a concise relative sync age label.
-pub fn format_sync_age(synced_at_unix: u64) -> String {
+pub fn format_sync_age(synced_at_unix: u64, locale: Locale) -> String {
     if synced_at_unix == 0 {
         return "—".to_owned();
     }
@@ -75,13 +76,13 @@ pub fn format_sync_age(synced_at_unix: u64) -> String {
         .unwrap_or(0);
     let diff = now.saturating_sub(synced_at_unix);
     if diff < 60 {
-        "Just now".to_owned()
+        t(locale, "time.just_now").to_owned()
     } else if diff < 3600 {
-        format!("{}m ago", diff / 60)
+        tp(locale, "time.minutes_ago", diff / 60, &[])
     } else if diff < 86_400 {
-        format!("{}h ago", diff / 3600)
+        tp(locale, "time.hours_ago", diff / 3600, &[])
     } else {
-        format!("{}d ago", diff / 86_400)
+        tp(locale, "time.days_ago", diff / 86_400, &[])
     }
 }
 
@@ -103,7 +104,7 @@ pub fn format_bytes(bytes: u64) -> String {
 }
 
 /// Estimates remaining transfer time given remaining bytes and current throughput.
-pub fn format_duration_remaining(remaining_bytes: u64, bps: u64) -> Option<String> {
+pub fn format_duration_remaining(remaining_bytes: u64, bps: u64, locale: Locale) -> Option<String> {
     if bps == 0 {
         return None;
     }
@@ -112,14 +113,30 @@ pub fn format_duration_remaining(remaining_bytes: u64, bps: u64) -> Option<Strin
     let hours = (secs % 86_400) / 3600;
     let mins = (secs % 3600) / 60;
     let rem_secs = secs % 60;
+    let days_s = days.to_string();
+    let hours_s = hours.to_string();
+    let mins_s = mins.to_string();
+    let secs_s = rem_secs.to_string();
     if days > 0 {
-        Some(format!("{days}d {hours}h remaining"))
+        Some(tf(
+            locale,
+            "time.remaining.days_hours",
+            &[("days", &days_s), ("hours", &hours_s)],
+        ))
     } else if hours > 0 {
-        Some(format!("{hours}h {mins}m remaining"))
+        Some(tf(
+            locale,
+            "time.remaining.hours_mins",
+            &[("hours", &hours_s), ("mins", &mins_s)],
+        ))
     } else if mins > 0 {
-        Some(format!("{mins}m {rem_secs}s remaining"))
+        Some(tf(
+            locale,
+            "time.remaining.mins_secs",
+            &[("mins", &mins_s), ("secs", &secs_s)],
+        ))
     } else {
-        Some(format!("{rem_secs}s remaining"))
+        Some(tf(locale, "time.remaining.secs", &[("secs", &secs_s)]))
     }
 }
 
@@ -243,25 +260,19 @@ pub fn is_today_ymd(ymd: (i32, u8, u8)) -> bool {
     ymd == current_local_ymd()
 }
 
-pub fn format_ymd_label(ymd: (i32, u8, u8), today: (i32, u8, u8)) -> String {
+pub fn format_ymd_label(ymd: (i32, u8, u8), today: (i32, u8, u8), locale: Locale) -> String {
     if ymd == today {
-        return "Today".to_owned();
+        return t(locale, "time.today").to_owned();
     }
-    const WEEKDAYS: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
     let days = days_from_civil(ymd.0, ymd.1, ymd.2);
     let dow_idx = (days + 4).rem_euclid(7) as usize;
-    let mon_idx = ymd.1.saturating_sub(1).min(11) as usize;
-    format!(
-        "{}, {} {} {}",
-        WEEKDAYS[dow_idx], ymd.2, MONTHS[mon_idx], ymd.0
-    )
+    let weekday = weekday_short(dow_idx, locale);
+    let month = month_short(ymd.1, locale);
+    format!("{weekday}, {} {month} {}", ymd.2, ymd.0)
 }
 
-pub fn format_download_day_header(ymd: (i32, u8, u8)) -> String {
-    format_ymd_label(ymd, current_local_ymd())
+pub fn format_download_day_header(ymd: (i32, u8, u8), locale: Locale) -> String {
+    format_ymd_label(ymd, current_local_ymd(), locale)
 }
 
 #[cfg(test)]
@@ -283,32 +294,47 @@ mod tests {
             "Android 14"
         );
         assert_eq!(format_bytes(1536), "1.5 KiB");
-        assert_eq!(format_sync_age(0), "—");
+        assert_eq!(format_sync_age(0, Locale::En), "—");
     }
 
     #[test]
     fn formats_remaining_duration_and_download_dates() {
-        assert_eq!(format_duration_remaining(1000, 0), None);
+        assert_eq!(format_duration_remaining(1000, 0, Locale::En), None);
         assert_eq!(
-            format_duration_remaining(45, 1).as_deref(),
+            format_duration_remaining(45, 1, Locale::En).as_deref(),
             Some("45s remaining")
         );
         assert_eq!(
-            format_duration_remaining(125, 1).as_deref(),
+            format_duration_remaining(125, 1, Locale::En).as_deref(),
             Some("2m 5s remaining")
         );
         assert_eq!(
-            format_duration_remaining(3665, 1).as_deref(),
+            format_duration_remaining(3665, 1, Locale::En).as_deref(),
             Some("1h 1m remaining")
         );
         assert_eq!(
-            format_duration_remaining(90_000, 1).as_deref(),
+            format_duration_remaining(90_000, 1, Locale::En).as_deref(),
             Some("1d 1h remaining")
         );
-        assert_eq!(format_ymd_label((2026, 11, 22), (2026, 11, 22)), "Today");
         assert_eq!(
-            format_ymd_label((2026, 11, 22), (2026, 11, 23)),
+            format_duration_remaining(125, 1, Locale::Ko).as_deref(),
+            Some("2분 5초 남음")
+        );
+        assert_eq!(
+            format_ymd_label((2026, 11, 22), (2026, 11, 22), Locale::En),
+            "Today"
+        );
+        assert_eq!(
+            format_ymd_label((2026, 11, 22), (2026, 11, 22), Locale::Ko),
+            "오늘"
+        );
+        assert_eq!(
+            format_ymd_label((2026, 11, 22), (2026, 11, 23), Locale::En),
             "Sun, 22 Nov 2026"
+        );
+        assert_eq!(
+            format_ymd_label((2026, 11, 22), (2026, 11, 23), Locale::Ko),
+            "일, 22 11월 2026"
         );
     }
 }

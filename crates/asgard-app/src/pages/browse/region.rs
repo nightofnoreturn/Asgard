@@ -4,6 +4,7 @@ use asgard_core::{CscItem, GalaxyDevice};
 use egui::{Margin, Ui};
 use egui_twoui::prelude::*;
 
+use crate::i18n::{t, tf};
 use crate::pages::browse::browse_back_header;
 use crate::pages::browse::steps::render_empty_card;
 use crate::shell::AsgardApp;
@@ -16,8 +17,9 @@ impl AsgardApp {
         dev: GalaxyDevice,
         return_to_builds: bool,
     ) {
+        let locale = self.config.locale();
         let subtitle = dev.display_label();
-        if browse_back_header(ui, "Select region", Some(&subtitle)) {
+        if browse_back_header(ui, locale, t(locale, "browse.select_region"), Some(&subtitle)) {
             self.browse.region_picker_query.clear();
             self.browse.step = if matches!(
                 self.browse.last_catalog_step,
@@ -36,7 +38,7 @@ impl AsgardApp {
 
         let ordered = self.csc_db.search(&self.browse.region_picker_query);
         if ordered.is_empty() {
-            render_empty_card(ui, "No results");
+            render_empty_card(ui, t(locale, "common.no_results"));
             return;
         }
 
@@ -74,21 +76,26 @@ impl AsgardApp {
             return;
         };
 
-        let body = format!(
-            "Save {} as your default region?\n\nYou can change this anytime in Settings.",
-            region.region_label()
+        let locale = self.config.locale();
+        let body = tf(
+            locale,
+            "browse.default_region.body",
+            &[("region", &region.region_label())],
         );
-        if let Some(idx) = TwoUiDialog::new("asgard_default_region_dialog", "Set default region?")
-            .body(&body)
-            .width(400.0)
-            .single_choice_option(
-                &mut self.browse.default_region_dont_ask_draft,
-                "Don't ask again",
-            )
-            .action(DialogAction::cancel("Cancel"))
-            .action(DialogAction::cancel("No"))
-            .action(DialogAction::primary("Yes"))
-            .show(ctx, &mut self.browse.default_region_dialog_open, |_| {})
+        if let Some(idx) = TwoUiDialog::new(
+            "asgard_default_region_dialog",
+            t(locale, "browse.default_region.title"),
+        )
+        .body(&body)
+        .width(400.0)
+        .single_choice_option(
+            &mut self.browse.default_region_dont_ask_draft,
+            t(locale, "common.dont_ask_again"),
+        )
+        .action(DialogAction::cancel(t(locale, "common.cancel")))
+        .action(DialogAction::cancel(t(locale, "common.no")))
+        .action(DialogAction::primary(t(locale, "common.yes")))
+        .show(ctx, &mut self.browse.default_region_dialog_open, |_| {})
         {
             if let Some((dev, region)) = self.browse.default_region_pending.take() {
                 match idx {

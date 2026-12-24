@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use asgard_core::{BinaryFileInfo, FirmwareUpdateType, HistoryItem};
+use asgard_core::{BinaryFileInfo, HistoryItem};
 use egui::{
     Align, Align2, Area, CornerRadius, Direction, Frame, Id, Layout, Margin, Modal, Order,
     RichText, ScrollArea, Stroke, Ui, vec2,
@@ -11,6 +11,7 @@ use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
 use crate::format::{extract_android_number, format_bytes, format_tile_date};
+use crate::i18n::{Locale, t, update_type_label};
 use crate::shell::AsgardApp;
 use crate::state::FirmwareBinaryInfoState;
 use crate::tasks::{BinaryInfoRequest, spawn_fetch_firmware_binary_info};
@@ -33,14 +34,14 @@ fn normalize_one_ui(raw: &str) -> &str {
         .unwrap_or(trimmed)
 }
 
-fn detect_encryption_label(info: &BinaryFileInfo) -> &'static str {
+fn detect_encryption_label(info: &BinaryFileInfo, locale: Locale) -> &'static str {
     let lower = info.file_name.to_ascii_lowercase();
     if lower.ends_with(".enc4") || info.v4_key.is_some() {
-        "ENC4"
+        t(locale, "fw_info.enc.enc4")
     } else if lower.ends_with(".enc2") {
-        "ENC2"
+        t(locale, "fw_info.enc.enc2")
     } else {
-        "None"
+        t(locale, "common.none")
     }
 }
 
@@ -51,6 +52,7 @@ fn append_software_row(ui: &mut Ui, has_rows: &mut bool, label: &str, value: &st
 
 fn render_software_info_box(
     ui: &mut Ui,
+    locale: Locale,
     item: &HistoryItem,
     region_code: &str,
     bin_state: &FirmwareBinaryInfoState,
@@ -68,13 +70,14 @@ fn render_software_info_box(
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width().max(120.0));
-                    render_software_rows(ui, item, region_code, bin_state);
+                    render_software_rows(ui, locale, item, region_code, bin_state);
                 });
         });
 }
 
 fn render_software_rows(
     ui: &mut Ui,
+    locale: Locale,
     item: &HistoryItem,
     region_code: &str,
     bin_state: &FirmwareBinaryInfoState,
@@ -96,14 +99,14 @@ fn render_software_rows(
         .map(normalize_one_ui)
         .filter(|s| !s.is_empty())
     {
-        append_software_row(ui, &mut has_rows, "One UI version", oui);
+        append_software_row(ui, &mut has_rows, t(locale, "fw_info.row.one_ui"), oui);
     }
     if let Some(android) = item
         .android_version
         .as_deref()
         .and_then(extract_android_number)
     {
-        append_software_row(ui, &mut has_rows, "Android version", android);
+        append_software_row(ui, &mut has_rows, t(locale, "fw_info.row.android"), android);
     }
     if let Some(patch) = item
         .changelog
@@ -112,61 +115,57 @@ fn render_software_rows(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        append_software_row(ui, &mut has_rows, "Security patch", patch);
+        let label = t(locale, "fw_info.row.security_patch");
+        append_software_row(ui, &mut has_rows, label, patch);
     }
     let rel_date = format_tile_date(item);
     if rel_date != "—" {
-        append_software_row(ui, &mut has_rows, "Release date", &rel_date);
+        let label = t(locale, "fw_info.row.release_date");
+        append_software_row(ui, &mut has_rows, label, &rel_date);
     }
     if !ap_build.is_empty() {
-        append_software_row(ui, &mut has_rows, "AP", ap_build);
+        append_software_row(ui, &mut has_rows, t(locale, "fw_info.row.ap"), ap_build);
     }
     if let Some(csc_part) = csc_build {
-        append_software_row(ui, &mut has_rows, "CSC", csc_part);
+        append_software_row(ui, &mut has_rows, t(locale, "fw_info.row.csc"), csc_part);
     }
     if let Some(cp_part) = cp_baseband {
-        append_software_row(ui, &mut has_rows, "Baseband", cp_part);
+        let label = t(locale, "fw_info.row.baseband");
+        append_software_row(ui, &mut has_rows, label, cp_part);
     }
     if !region_code.is_empty() {
-        append_software_row(ui, &mut has_rows, "Region", region_code);
+        let label = t(locale, "fw_info.row.region");
+        append_software_row(ui, &mut has_rows, label, region_code);
     }
     if let Some(ref dec) = decoded {
-        append_software_row(
-            ui,
-            &mut has_rows,
-            "Binary",
-            &dec.bootloader_level.to_string(),
-        );
+        let bin = dec.bootloader_level.to_string();
+        append_software_row(ui, &mut has_rows, t(locale, "fw_info.row.binary"), &bin);
         let rev = dec
             .revision
             .map(|r| r.to_string())
             .unwrap_or_else(|| dec.revision_code.to_string());
-        append_software_row(ui, &mut has_rows, "Revision", &rev);
-        let kind = match dec.update_type {
-            FirmwareUpdateType::Feature => "Feature".to_owned(),
-            FirmwareUpdateType::Security => "Security".to_owned(),
-            FirmwareUpdateType::Other(ch) => ch.to_string(),
-        };
-        append_software_row(ui, &mut has_rows, "Update type", &kind);
+        append_software_row(ui, &mut has_rows, t(locale, "fw_info.row.revision"), &rev);
+        let kind = update_type_label(dec.update_type, locale);
+        let label = t(locale, "fw_info.row.update_type");
+        append_software_row(ui, &mut has_rows, label, &kind);
     }
     match bin_state {
         FirmwareBinaryInfoState::Ready(info) => {
-            append_software_row(ui, &mut has_rows, "Size", &format_bytes(info.size));
-            append_software_row(
-                ui,
-                &mut has_rows,
-                "Encryption",
-                detect_encryption_label(info),
-            );
+            let size = format_bytes(info.size);
+            append_software_row(ui, &mut has_rows, t(locale, "fw_info.row.size"), &size);
+            let enc = detect_encryption_label(info, locale);
+            let label = t(locale, "fw_info.row.encryption");
+            append_software_row(ui, &mut has_rows, label, enc);
         }
         FirmwareBinaryInfoState::Unavailable => {
-            append_software_row(ui, &mut has_rows, "Size", "Unavailable");
+            let na = t(locale, "common.unavailable");
+            append_software_row(ui, &mut has_rows, t(locale, "fw_info.row.size"), na);
         }
         FirmwareBinaryInfoState::Loading => {}
     }
 }
 
-fn render_update_info_box(ui: &mut Ui, item: &HistoryItem, box_h: f32) {
+fn render_update_info_box(ui: &mut Ui, locale: Locale, item: &HistoryItem, box_h: f32) {
     let p = theme_from_ui(ui).palette;
     let notes = item
         .changelog
@@ -188,14 +187,14 @@ fn render_update_info_box(ui: &mut Ui, item: &HistoryItem, box_h: f32) {
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width().max(120.0));
                     ui.label(
-                        RichText::new("Update information")
+                        RichText::new(t(locale, "fw_info.update_info"))
                             .font(font_id(ui, 15.0, TwoUiFontWeight::SemiBold))
                             .color(p.text_primary),
                     );
                     ui.add_space(10.0);
                     let (text, color) = match notes {
                         Some(t) => (t, p.text_secondary),
-                        None => ("No update information available.", p.text_muted),
+                        None => (t(locale, "fw_info.no_update_info"), p.text_muted),
                     };
                     ui.label(
                         RichText::new(text)
@@ -321,6 +320,7 @@ impl AsgardApp {
             .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
             .order(Order::Foreground);
 
+        let locale = self.config.locale();
         let mut close_clicked = false;
         let mut download_clicked = false;
         let modal_resp = Modal::new(Id::unique("asgard_firmware_info_modal"))
@@ -330,14 +330,16 @@ impl AsgardApp {
             .show(ctx, |ui| {
                 ui.set_width(modal_w);
                 ui.spacing_mut().item_spacing.y = 14.0;
-                close_clicked = render_modal_header(ui, p);
+                close_clicked = render_modal_header(ui, locale, p);
                 if is_loading {
                     render_modal_spinner(ui, modal_w, box_h + 52.0);
                 } else {
-                    render_modal_columns(ui, &item, &region_code, &bin_state, box_h);
+                    render_modal_columns(ui, locale, &item, &region_code, &bin_state, box_h);
                     ui.add_space(2.0);
                     ui.vertical_centered(|ui| {
-                        if ui.add(TwoUiButton::contained_primary("Download")).clicked() {
+                        let dl_btn =
+                            TwoUiButton::contained_primary(t(locale, "fw_info.download"));
+                        if ui.add(dl_btn).clicked() {
                             download_clicked = true;
                         }
                     });
@@ -384,14 +386,14 @@ impl AsgardApp {
     }
 }
 
-fn render_modal_header(ui: &mut Ui, p: &TwoUiPalette) -> bool {
+fn render_modal_header(ui: &mut Ui, locale: Locale, p: &TwoUiPalette) -> bool {
     let mut close_clicked = false;
     ui.allocate_ui_with_layout(
         vec2(ui.available_width(), 36.0),
         Layout::left_to_right(Align::Center),
         |ui| {
             ui.label(
-                RichText::new("Firmware information")
+                RichText::new(t(locale, "fw_info.title"))
                     .font(font_id(ui, 19.0, TwoUiFontWeight::SemiBold))
                     .color(p.text_primary),
             );
@@ -402,7 +404,7 @@ fn render_modal_header(ui: &mut Ui, p: &TwoUiPalette) -> bool {
                             .size(34.0)
                             .icon_size(16.0)
                             .tint(p.text_primary)
-                            .tooltip("Close"),
+                            .tooltip(t(locale, "common.close")),
                     )
                     .clicked()
                 {
@@ -426,6 +428,7 @@ fn render_modal_spinner(ui: &mut Ui, width: f32, height: f32) {
 
 fn render_modal_columns(
     ui: &mut Ui,
+    locale: Locale,
     item: &HistoryItem,
     region_code: &str,
     bin_state: &FirmwareBinaryInfoState,
@@ -440,16 +443,16 @@ fn render_modal_columns(
             ui.spacing_mut().item_spacing.x = gap;
             ui.allocate_ui_with_layout(vec2(left_w, box_h), Layout::top_down(Align::LEFT), |ui| {
                 ui.set_width(left_w);
-                render_software_info_box(ui, item, region_code, bin_state, box_h);
+                render_software_info_box(ui, locale, item, region_code, bin_state, box_h);
             });
             ui.allocate_ui_with_layout(vec2(right_w, box_h), Layout::top_down(Align::LEFT), |ui| {
                 ui.set_width(right_w);
-                render_update_info_box(ui, item, box_h);
+                render_update_info_box(ui, locale, item, box_h);
             });
         });
     } else {
         let half_h = (box_h * 0.65).max(180.0);
-        render_software_info_box(ui, item, region_code, bin_state, half_h);
-        render_update_info_box(ui, item, half_h);
+        render_software_info_box(ui, locale, item, region_code, bin_state, half_h);
+        render_update_info_box(ui, locale, item, half_h);
     }
 }

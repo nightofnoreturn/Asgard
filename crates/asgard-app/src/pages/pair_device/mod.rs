@@ -12,6 +12,7 @@ use asgard_core::{
 use egui::{CornerRadius, Margin, Rect, RichText, Ui, Vec2};
 use egui_twoui::prelude::*;
 
+use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
 use crate::state::{PairAttemptMode, WirelessPairState};
 use crate::tasks::{WirelessPairRequest, spawn_pair_wireless_device, spawn_scan_mdns_services};
@@ -72,10 +73,10 @@ pub(super) fn resolve_service_device_name(
     svc.instance.clone()
 }
 
-fn render_scan_instructions_column(ui: &mut Ui) {
+fn render_scan_instructions_column(ui: &mut Ui, locale: Locale) {
     let p = &theme_from_ui(ui).palette;
     ui.label(
-        RichText::new("Scan to pair")
+        RichText::new(t(locale, "pair.title"))
             .font(font_id(ui, 20.0, TwoUiFontWeight::SemiBold))
             .color(p.text_primary),
     );
@@ -83,10 +84,10 @@ fn render_scan_instructions_column(ui: &mut Ui) {
 
     ui.spacing_mut().item_spacing.y = 8.0;
     let steps = [
-        "1. Open Settings and go to About phone.",
-        "2. Tap Software information and tap Build number 7 times.",
-        "3. Once Developer options is turned on, open it and go to Wireless debugging.",
-        "4. Turn it on and tap Pair device with QR code to scan the QR code on screen.",
+        t(locale, "pair.step.1"),
+        t(locale, "pair.step.2"),
+        t(locale, "pair.step.3"),
+        t(locale, "pair.step.4"),
     ];
     for step in steps {
         ui.label(
@@ -98,7 +99,7 @@ fn render_scan_instructions_column(ui: &mut Ui) {
 
     ui.add_space(12.0);
     ui.label(
-        RichText::new("This may require turning off Auto Blocker in Security and privacy.")
+        RichText::new(t(locale, "pair.auto_blocker_note"))
             .font(font_id(ui, 12.5, TwoUiFontWeight::Regular))
             .color(p.text_muted),
     );
@@ -170,6 +171,7 @@ impl AsgardApp {
         }
         self.maybe_trigger_qr_pair(ui.ctx(), &wireless_pair, &connected_devices);
 
+        let locale = self.config.locale();
         CardSection::new()
             .inner_margin(Margin::symmetric(24, 24))
             .show(ui, |ui| {
@@ -184,7 +186,7 @@ impl AsgardApp {
                         let right_w = (avail_w - 220.0 - 28.0).max(220.0);
                         ui.vertical(|ui| {
                             ui.set_width(right_w);
-                            render_scan_instructions_column(ui);
+                            render_scan_instructions_column(ui, locale);
                         });
                     });
                 } else {
@@ -193,7 +195,7 @@ impl AsgardApp {
                         self.render_qr_pair_column(ui, &wireless_pair);
                     });
                     ui.add_space(20.0);
-                    render_scan_instructions_column(ui);
+                    render_scan_instructions_column(ui, locale);
                 }
             });
     }
@@ -224,10 +226,11 @@ impl AsgardApp {
             TwoUiIcon::CheckboxChecked.paint(ui, check_rect, p.functional_green);
         }
 
+        let locale = self.config.locale();
         ui.add_space(14.0);
         if ui
             .add(
-                TwoUiButton::new("Pair with pairing code")
+                TwoUiButton::new(t(locale, "pair.with_code"))
                     .fill_width(true)
                     .enabled(!wireless_pair.pairing),
             )

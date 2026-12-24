@@ -10,6 +10,7 @@ use asgard_core::{
     render_cache_key, scan_connected_samsung_devices,
 };
 
+use crate::i18n::{t, tf};
 use crate::state::{DeviceRenderState, PairAttemptMode, SharedUiState};
 
 /// Request parameters for checking firmware updates on a connected device.
@@ -320,8 +321,12 @@ fn finish_pair_success(
                 .filter(|s| !s.is_empty())
                 .map(str::to_owned)
         })
-        .unwrap_or_else(|| "Device".to_owned());
-    guard.pending_toast = Some(format!("{paired_name} paired"));
+        .unwrap_or_else(|| t(guard.active_locale, "common.device").to_owned());
+    guard.pending_toast = Some(tf(
+        guard.active_locale,
+        "pair.toast.paired",
+        &[("device", &paired_name)],
+    ));
 
     detected
         .map(|list| store_detected_devices(guard, list).1)
@@ -374,15 +379,18 @@ pub fn spawn_pair_wireless_device(
                     detected,
                 ),
                 Ok(Ok((Err(err), _))) => {
-                    finish_pair_error(&mut guard, my_gen, &err, "Pairing failed");
+                    let fb = t(guard.active_locale, "pair.toast.failed");
+                    finish_pair_error(&mut guard, my_gen, &err, fb);
                     Vec::new()
                 }
                 Ok(Err(err)) => {
-                    finish_pair_error(&mut guard, my_gen, &err.to_string(), "Pairing failed");
+                    let fb = t(guard.active_locale, "pair.toast.failed");
+                    finish_pair_error(&mut guard, my_gen, &err.to_string(), fb);
                     Vec::new()
                 }
                 Err(_) => {
-                    finish_pair_error(&mut guard, my_gen, "Pairing timed out", "Pairing timed out");
+                    let fb = t(guard.active_locale, "pair.toast.timeout");
+                    finish_pair_error(&mut guard, my_gen, fb, fb);
                     Vec::new()
                 }
             }

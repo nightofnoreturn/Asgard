@@ -4,7 +4,7 @@ use asgard_core::{APP_NAME, APP_VERSION, GITHUB_RELEASES_URL};
 use egui::{RichText, Ui, vec2};
 use egui_twoui::prelude::*;
 
-use crate::i18n::tr;
+use crate::i18n::{Locale, t, tf};
 use crate::shell::AsgardApp;
 use crate::state::{AppUpdateCheckState, SettingsSubPage};
 use crate::tasks::spawn_check_app_update;
@@ -51,7 +51,7 @@ impl AsgardApp {
             .unwrap_or_default();
 
         let p = &theme_from_ui(ui).palette;
-        let korean = self.config.is_korean();
+        let locale = self.config.locale();
         let mut retry_check = false;
 
         ui.vertical_centered(|ui| {
@@ -63,11 +63,7 @@ impl AsgardApp {
             );
             ui.add_space(16.0);
             ui.spacing_mut().item_spacing.y = 4.0;
-            let ver_text = if korean {
-                format!("버전 {APP_VERSION}")
-            } else {
-                format!("Version {APP_VERSION}")
-            };
+            let ver_text = tf(locale, "about.version", &[("version", APP_VERSION)]);
             for line in [
                 ver_text,
                 format!("asgard-core {APP_VERSION}"),
@@ -81,13 +77,12 @@ impl AsgardApp {
             }
 
             ui.add_space(14.0);
-            retry_check = render_update_status(ui, p, korean, &state);
+            retry_check = render_update_status(ui, p, locale, &state);
 
             let pad = (ui.available_height() - 92.0).max(56.0);
             ui.add_space(pad);
-            let lic_btn =
-                TwoUiButton::contained(tr(korean, "Open source licenses", "오픈소스 라이선스"))
-                    .min_size(vec2(248.0, 48.0));
+            let lic_btn = TwoUiButton::contained(t(locale, "nav.settings_licenses"))
+                .min_size(vec2(248.0, 48.0));
             if ui.add(lic_btn).clicked() {
                 self.settings_sub_page = SettingsSubPage::OpenSourceLicenses;
             }
@@ -140,13 +135,13 @@ impl AsgardApp {
 fn render_update_status(
     ui: &mut Ui,
     p: &TwoUiPalette,
-    korean: bool,
+    locale: Locale,
     state: &AppUpdateCheckState,
 ) -> bool {
     if state.checking {
         ui.add(TwoUiSpinner::indeterminate(SpinnerSize::Small));
         ui.add_space(6.0);
-        let msg = tr(korean, "Checking for updates...", "업데이트 확인 중...");
+        let msg = t(locale, "about.checking");
         ui.label(
             RichText::new(msg)
                 .font(font_id(ui, 13.5, TwoUiFontWeight::Regular))
@@ -156,9 +151,8 @@ fn render_update_status(
     }
     if state.update_available {
         let msg = match state.latest_version.as_deref() {
-            Some(v) if korean => format!("새 버전이 있습니다 (v{v})."),
-            Some(v) => format!("A new version is available (v{v})."),
-            None => tr(korean, "A new version is available.", "새 버전이 있습니다.").to_owned(),
+            Some(v) => tf(locale, "about.update_available_ver", &[("version", v)]),
+            None => t(locale, "about.update_available").to_owned(),
         };
         ui.label(
             RichText::new(msg)
@@ -166,7 +160,7 @@ fn render_update_status(
                 .color(p.primary_high),
         );
         ui.add_space(14.0);
-        let btn = TwoUiButton::contained_primary(tr(korean, "Update", "업데이트"))
+        let btn = TwoUiButton::contained_primary(t(locale, "common.update"))
             .min_size(vec2(220.0, 48.0));
         if ui.add(btn).clicked() {
             let url = state.release_url.as_deref().unwrap_or(GITHUB_RELEASES_URL);
@@ -175,23 +169,18 @@ fn render_update_status(
         return false;
     }
     if state.error.is_some() {
-        let msg = tr(korean, "Couldn't check for updates.", "업데이트 확인 실패.");
+        let msg = t(locale, "about.check_failed");
         ui.label(
             RichText::new(msg)
                 .font(font_id(ui, 13.5, TwoUiFontWeight::Regular))
                 .color(p.text_muted),
         );
         ui.add_space(12.0);
-        let btn =
-            TwoUiButton::contained(tr(korean, "Retry", "다시 시도")).min_size(vec2(180.0, 44.0));
+        let btn = TwoUiButton::contained(t(locale, "common.retry")).min_size(vec2(180.0, 44.0));
         return ui.add(btn).clicked();
     }
     if state.checked {
-        let msg = tr(
-            korean,
-            "The latest version is installed.",
-            "최신 버전이 설치되어 있습니다.",
-        );
+        let msg = t(locale, "about.up_to_date");
         ui.label(
             RichText::new(msg)
                 .font(font_id(ui, 13.5, TwoUiFontWeight::Regular))

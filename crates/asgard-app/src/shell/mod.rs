@@ -12,7 +12,7 @@ use egui_twoui::prelude::*;
 
 use crate::dialogs::firmware_info::FirmwareInfoState;
 use crate::fonts::install_fonts;
-use crate::i18n::{page_title, settings_subpage_title};
+use crate::i18n::{Locale, page_title, settings_subpage_title, t};
 use crate::pages::browse::BrowseState;
 use crate::pages::connected_device::ConnectedDeviceUiState;
 use crate::pages::flash::FlashPageState;
@@ -65,7 +65,7 @@ impl AsgardApp {
         set_backdrop_blur_enabled(&cc.egui_ctx, cc.gl.is_some());
         let rt =
             Arc::new(tokio::runtime::Runtime::new().expect("failed to initialize Tokio runtime"));
-        let (shared, needs_sync) = init_shared_state();
+        let (shared, needs_sync) = init_shared_state(config.locale());
         if needs_sync {
             spawn_sync_galaxy_db(&rt, Arc::clone(&shared), cc.egui_ctx.clone(), false);
         }
@@ -116,26 +116,26 @@ impl AsgardApp {
         active_connected_idx: Option<usize>,
         connected_devices: &[ConnectedSamsungDevice],
         current_page: AppPage,
-        korean: bool,
+        locale: Locale,
     ) -> (String, Option<String>) {
         if let Some(idx) = active_connected_idx {
             (connected_devices[idx].display_title().to_owned(), None)
         } else if current_page == AppPage::Downloads {
             self.downloads_header_info()
         } else if current_page == AppPage::Flash {
-            let title = if self.flash.tab_idx == 1 && self.flash.options_unlocked {
-                "Options"
+            let key = if self.flash.tab_idx == 1 && self.flash.options_unlocked {
+                "nav.options"
             } else {
-                "Flash"
+                "nav.flash"
             };
-            (title.to_owned(), None)
+            (t(locale, key).to_owned(), None)
         } else if current_page == AppPage::Settings {
             (
-                settings_subpage_title(self.settings_sub_page, korean).to_owned(),
+                settings_subpage_title(self.settings_sub_page, locale).to_owned(),
                 None,
             )
         } else {
-            (page_title(current_page, korean).to_owned(), None)
+            (page_title(current_page, locale).to_owned(), None)
         }
     }
 
@@ -157,6 +157,7 @@ impl AsgardApp {
         let mut toggle_dl_search = false;
         let mut open_flash_help = false;
 
+        let locale = self.config.locale();
         let resp = TwoUiScaffold::new("asgard_scaffold", title)
             .subtitle(subtitle)
             .nav_button(nav_button)
@@ -170,7 +171,7 @@ impl AsgardApp {
                             .size(34.0)
                             .icon_size(15.0)
                             .tint(tint)
-                            .tooltip("Search downloads");
+                            .tooltip(t(locale, "nav.search_downloads"));
                         if toolbar_ui.add(btn).clicked() {
                             toggle_dl_search = true;
                         }
@@ -180,7 +181,7 @@ impl AsgardApp {
                             .size(34.0)
                             .icon_size(16.0)
                             .tint(tint)
-                            .tooltip("Help");
+                            .tooltip(t(locale, "common.help"));
                         if toolbar_ui.add_enabled(!flash_flashing, btn).clicked() {
                             open_flash_help = true;
                         }
@@ -190,7 +191,7 @@ impl AsgardApp {
                             .size(34.0)
                             .icon_size(16.0)
                             .tint(tint)
-                            .tooltip("GitHub");
+                            .tooltip(t(locale, "common.github"));
                         if toolbar_ui.add(btn).clicked() {
                             toolbar_ui
                                 .ctx()
@@ -233,7 +234,7 @@ impl AsgardApp {
         snap: &FrameSharedSnap,
         active_connected_idx: Option<usize>,
         current_page: AppPage,
-        korean: bool,
+        locale: Locale,
     ) -> bool {
         let is_flash_page = active_connected_idx.is_none() && current_page == AppPage::Flash;
         let is_settings_sub = active_connected_idx.is_none()
@@ -252,7 +253,7 @@ impl AsgardApp {
             active_connected_idx,
             &snap.connected_devices,
             current_page,
-            korean,
+            locale,
         );
         let nav_button = if is_settings_sub {
             ScaffoldNavButton::Back
@@ -335,9 +336,12 @@ impl eframe::App for AsgardApp {
             self.page_id = AppPage::Browse.id();
         }
 
-        let korean = self.config.is_korean();
+        let locale = self.config.locale();
+        if let Ok(mut guard) = self.shared.lock() {
+            guard.active_locale = locale;
+        }
         let dl_badge = snap.active_download_count.to_string();
-        let entries = build_drawer_entries(&snap, korean, &dl_badge);
+        let entries = build_drawer_entries(&snap, locale, &dl_badge);
         let prev_page = self.page_id;
         let before_drawer = ui.available_rect_before_wrap();
         if snap.flash_flashing {
@@ -367,7 +371,7 @@ impl eframe::App for AsgardApp {
                 });
         let current_page = AppPage::from_id(self.page_id);
         let _ =
-            self.render_central_and_floating(ui, &snap, active_connected_idx, current_page, korean);
+            self.render_central_and_floating(ui, &snap, active_connected_idx, current_page, locale);
         if snap.flash_flashing {
             paint_flash_lock_veils(ui.ctx(), before_drawer, after_drawer, &theme.palette);
         }

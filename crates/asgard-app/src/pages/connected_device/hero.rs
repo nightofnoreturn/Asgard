@@ -6,6 +6,7 @@ use asgard_core::{ConnectedSamsungDevice, GalaxyDevice, render_cache_key};
 use egui::{Color32, CornerRadius, Margin, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2};
 use egui_twoui::prelude::*;
 
+use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
 use crate::state::{AppPage, BrowseStep, DeviceRenderState, DeviceUpdateState};
 use crate::tasks::{DeviceUpdateRequest, spawn_check_device_update, spawn_fetch_device_render};
@@ -137,7 +138,7 @@ fn paint_fallback_device_hero(ui: &mut Ui, theme: &TwoUiTheme, build_tail: Optio
     );
 }
 
-fn paint_update_status_slot(ui: &mut Ui, update_state: &DeviceUpdateState) {
+fn paint_update_status_slot(ui: &mut Ui, locale: Locale, update_state: &DeviceUpdateState) {
     let p = &theme_from_ui(ui).palette;
     let status_w = ui.available_width().max(120.0);
     let (slot_rect, slot_resp) = ui.allocate_exact_size(egui::vec2(status_w, 42.0), Sense::hover());
@@ -147,7 +148,7 @@ fn paint_update_status_slot(ui: &mut Ui, update_state: &DeviceUpdateState) {
     let wrap_w = (status_w - 8.0).max(80.0);
     if update_state.update_available {
         let g1 = ui.painter().layout(
-            "Update available".to_owned(),
+            t(locale, "device.update_available").to_owned(),
             font_id(ui, 14.5, TwoUiFontWeight::SemiBold),
             p.text_primary,
             wrap_w,
@@ -179,7 +180,7 @@ fn paint_update_status_slot(ui: &mut Ui, update_state: &DeviceUpdateState) {
     }
     if let Some(ref err) = update_state.error {
         let g = ui.painter().layout(
-            "Check failed".to_owned(),
+            t(locale, "device.check_failed").to_owned(),
             font_id(ui, 14.0, TwoUiFontWeight::Medium),
             p.text_muted,
             wrap_w,
@@ -196,7 +197,7 @@ fn paint_update_status_slot(ui: &mut Ui, update_state: &DeviceUpdateState) {
         return;
     }
     let g = ui.painter().layout(
-        "Your software is up to date".to_owned(),
+        t(locale, "device.up_to_date").to_owned(),
         font_id(ui, 14.0, TwoUiFontWeight::Medium),
         p.text_secondary,
         wrap_w,
@@ -333,11 +334,12 @@ impl AsgardApp {
                 });
             });
 
+        let locale = self.config.locale();
         if dev.is_download_mode() {
             ui.add_space(10.0);
             ui.vertical_centered(|ui| {
                 ui.label(
-                    RichText::new("Download mode")
+                    RichText::new(t(locale, "conn.download_mode"))
                         .font(font_id(ui, 13.5, TwoUiFontWeight::Medium))
                         .color(p.text_muted),
                 );
@@ -346,7 +348,7 @@ impl AsgardApp {
         }
 
         ui.add_space(8.0);
-        paint_update_status_slot(ui, update_state);
+        paint_update_status_slot(ui, locale, update_state);
         ui.add_space(6.0);
         self.render_splash_actions(ui, dev, catalog_dev, update_state);
     }
@@ -364,23 +366,30 @@ impl AsgardApp {
         let mut run_check_update = false;
         let mut open_history = false;
 
+        let locale = self.config.locale();
         ui.vertical_centered(|ui| {
             if show_update_now {
                 if ui
-                    .add(TwoUiButton::contained_primary("Update now"))
+                    .add(TwoUiButton::contained_primary(t(
+                        locale,
+                        "device.update_now",
+                    )))
                     .clicked()
                 {
                     open_update_now = true;
                 }
             } else {
-                let btn =
-                    TwoUiButton::contained_primary("Check Update").loading(update_state.loading);
+                let btn = TwoUiButton::contained_primary(t(locale, "device.check_update"))
+                    .loading(update_state.loading);
                 if ui.add(btn).clicked() && !update_state.loading {
                     run_check_update = true;
                 }
             }
             ui.add_space(10.0);
-            if ui.add(TwoUiButton::new("Version history")).clicked() {
+            if ui
+                .add(TwoUiButton::new(t(locale, "device.version_history")))
+                .clicked()
+            {
                 open_history = true;
             }
         });

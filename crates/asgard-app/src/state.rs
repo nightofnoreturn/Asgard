@@ -121,6 +121,10 @@ impl AppConfig {
         self.history_lang_idx == 1
     }
 
+    pub fn locale(&self) -> crate::i18n::Locale {
+        crate::i18n::Locale::from_lang_idx(self.history_lang_idx)
+    }
+
     pub fn changelog_lang(&self) -> ChangelogLang {
         if self.is_korean() {
             ChangelogLang::Korean
@@ -417,6 +421,7 @@ pub struct SharedUiState {
     pub newly_completed_count: usize,
     pub flash: FlashUiState,
     pub app_update: AppUpdateCheckState,
+    pub active_locale: crate::i18n::Locale,
     pub pending_toast: Option<String>,
 }
 

@@ -2,12 +2,16 @@
 
 use std::sync::Arc;
 
-use asgard_core::{BatteryStatus, ConnectedSamsungDevice, DecodedBuildCode, FirmwareUpdateType};
+use asgard_core::{BatteryStatus, ConnectedSamsungDevice, DecodedBuildCode};
 use egui::{FontFamily, FontId, Frame, Margin, RichText, TextWrapMode, Ui};
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
 use crate::format::extract_android_number;
+use crate::i18n::{
+    Locale, battery_status_label, connected_device_mode_label, storage_provisioning_label, t, tf,
+    update_type_label,
+};
 use crate::shell::AsgardApp;
 use crate::state::DeviceUpdateState;
 use crate::tasks::{DeviceUpdateRequest, spawn_check_device_update};
@@ -44,15 +48,8 @@ fn format_storage_vendor(raw: &str) -> String {
     }
 }
 
-fn format_storage_provisioning(raw: &str) -> String {
-    let trimmed = raw.trim();
-    if trimmed.eq_ignore_ascii_case("PASS") {
-        "Passed".to_owned()
-    } else if trimmed.eq_ignore_ascii_case("FAIL") {
-        "Failed".to_owned()
-    } else {
-        trimmed.to_owned()
-    }
+fn format_storage_provisioning(raw: &str, locale: Locale) -> String {
+    storage_provisioning_label(raw, locale)
 }
 
 fn truncate_dialog_notes(notes: &str, max_chars: usize) -> String {
@@ -78,16 +75,17 @@ impl AsgardApp {
         decoded: Option<&DecodedBuildCode>,
         update_state: &DeviceUpdateState,
     ) {
-        SectionHeader::new("Device information")
+        let locale = self.config.locale();
+        SectionHeader::new(t(locale, "device.section.info"))
             .top_space(0.0)
             .show(ui);
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
-                ui.add(CardItem::new("Device name").summary(dev.display_title()));
+                ui.add(CardItem::new(t(locale, "device.row.name")).summary(dev.display_title()));
                 ui.add(
-                    CardItem::new("Connection")
-                        .summary(dev.connection_label())
+                    CardItem::new(t(locale, "device.row.connection"))
+                        .summary(connected_device_mode_label(dev, locale))
                         .top_divider(true),
                 );
             });
@@ -115,8 +113,8 @@ impl AsgardApp {
                 );
             }
         }
-        render_battery_section(ui, dev);
-        render_hardware_security_section(ui, dev);
+        render_battery_section(ui, locale, dev);
+        render_hardware_security_section(ui, locale, dev);
     }
 
     fn render_software_section(
@@ -154,46 +152,43 @@ impl AsgardApp {
                 .map(|i| i.region_label())
                 .unwrap_or_else(|| code.to_owned())
         });
+        let locale = self.config.locale();
         let binary = decoded.map(|d| d.bootloader_level.to_string());
         let revision = decoded.and_then(|d| d.revision.map(|r| r.to_string()));
-        let update_type = decoded.map(|d| match d.update_type {
-            FirmwareUpdateType::Feature => "Feature".to_owned(),
-            FirmwareUpdateType::Security => "Security".to_owned(),
-            FirmwareUpdateType::Other(ch) => ch.to_string(),
-        });
+        let update_type = decoded.map(|d| update_type_label(d.update_type, locale));
         let release_date = matched
             .and_then(|i| i.date.clone())
             .or_else(|| decoded.and_then(DecodedBuildCode::month_year_label));
 
         let mut open_whats_new = false;
-        SectionHeader::new("Software information").show(ui);
+        SectionHeader::new(t(locale, "device.section.software")).show(ui);
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
+                let row = |ui: &mut Ui, has: &mut bool, key: &str, val: Option<&str>| {
+                    add_optional_row(ui, has, t(locale, key), val);
+                };
                 let mut has = false;
-                add_optional_row(ui, &mut has, "One UI version", ui_ver);
-                add_optional_row(ui, &mut has, "Android version", android_ver.as_deref());
-                add_optional_row(
-                    ui,
-                    &mut has,
-                    "Security patch",
-                    dev.security_patch.as_deref(),
-                );
-                add_optional_row(ui, &mut has, "Build", build);
-                if ui
-                    .add(CardItem::new("What's new").chevron().top_divider(has))
-                    .clicked()
-                {
+                row(ui, &mut has, "fw_info.row.one_ui", ui_ver);
+                row(ui, &mut has, "fw_info.row.android", android_ver.as_deref());
+                let patch = dev.security_patch.as_deref();
+                row(ui, &mut has, "fw_info.row.security_patch", patch);
+                row(ui, &mut has, "device.row.build", build);
+                let wn = CardItem::new(t(locale, "device.row.whats_new"))
+                    .chevron()
+                    .top_divider(has);
+                if ui.add(wn).clicked() {
                     open_whats_new = true;
                 }
                 let mut tail = true;
-                add_optional_row(ui, &mut tail, "CSC", csc.as_deref());
-                add_optional_row(ui, &mut tail, "Binary", binary.as_deref());
-                add_optional_row(ui, &mut tail, "Revision", revision.as_deref());
-                add_optional_row(ui, &mut tail, "Service provider", dev.csc_build.as_deref());
-                add_optional_row(ui, &mut tail, "Baseband", dev.cp_build.as_deref());
-                add_optional_row(ui, &mut tail, "Update type", update_type.as_deref());
-                add_optional_row(ui, &mut tail, "Release date", release_date.as_deref());
+                row(ui, &mut tail, "fw_info.row.csc", csc.as_deref());
+                row(ui, &mut tail, "fw_info.row.binary", binary.as_deref());
+                row(ui, &mut tail, "fw_info.row.revision", revision.as_deref());
+                let sp = dev.csc_build.as_deref();
+                row(ui, &mut tail, "device.row.service_provider", sp);
+                row(ui, &mut tail, "fw_info.row.baseband", dev.cp_build.as_deref());
+                row(ui, &mut tail, "fw_info.row.update_type", update_type.as_deref());
+                row(ui, &mut tail, "fw_info.row.release_date", release_date.as_deref());
             });
         open_whats_new
     }
@@ -210,22 +205,26 @@ impl AsgardApp {
                 .map(|i| i.region_label())
                 .unwrap_or_else(|| code.to_owned())
         });
+        let locale = self.config.locale();
         let binary = decoded.map(|d| d.bootloader_level.to_string());
         if !dev.model.is_empty()
             || csc.is_some()
             || dev.bootloader_build.is_some()
             || binary.is_some()
         {
-            SectionHeader::new("Software information").show(ui);
+            SectionHeader::new(t(locale, "device.section.software")).show(ui);
             CardSection::new()
                 .inner_margin(Margin::symmetric(0, 6))
                 .show(ui, |ui| {
+                    let row = |ui: &mut Ui, has: &mut bool, key: &str, val: Option<&str>| {
+                        add_optional_row(ui, has, t(locale, key), val);
+                    };
                     let mut has = false;
                     let mdl = (!dev.model.is_empty()).then_some(dev.model.as_str());
-                    add_optional_row(ui, &mut has, "Model", mdl);
-                    add_optional_row(ui, &mut has, "CSC", csc.as_deref());
-                    add_optional_row(ui, &mut has, "Bootloader", dev.bootloader_build.as_deref());
-                    add_optional_row(ui, &mut has, "Binary", binary.as_deref());
+                    row(ui, &mut has, "device.row.model", mdl);
+                    row(ui, &mut has, "fw_info.row.csc", csc.as_deref());
+                    row(ui, &mut has, "device.row.bootloader", dev.bootloader_build.as_deref());
+                    row(ui, &mut has, "fw_info.row.binary", binary.as_deref());
                 });
         }
         if dev.storage_capacity_gb.is_some()
@@ -233,22 +232,25 @@ impl AsgardApp {
             || dev.storage_provisioning.is_some()
             || dev.battery_temp_tenths_c.is_some()
         {
-            SectionHeader::new("Hardware information").show(ui);
+            SectionHeader::new(t(locale, "device.section.hardware")).show(ui);
             CardSection::new()
                 .inner_margin(Margin::symmetric(0, 6))
                 .show(ui, |ui| {
+                    let row = |ui: &mut Ui, has: &mut bool, key: &str, val: Option<&str>| {
+                        add_optional_row(ui, has, t(locale, key), val);
+                    };
                     let mut has = false;
                     let storage = dev.storage_capacity_gb.map(|gb| format!("{gb} GB"));
                     let vendor = dev.storage_vendor.as_deref().map(format_storage_vendor);
                     let prov = dev
                         .storage_provisioning
                         .as_deref()
-                        .map(format_storage_provisioning);
+                        .map(|s| format_storage_provisioning(s, locale));
                     let temp = dev.battery_temp_tenths_c.map(|t| format!("{} °C", t / 10));
-                    add_optional_row(ui, &mut has, "Storage", storage.as_deref());
-                    add_optional_row(ui, &mut has, "Storage vendor", vendor.as_deref());
-                    add_optional_row(ui, &mut has, "Storage check", prov.as_deref());
-                    add_optional_row(ui, &mut has, "Temperature", temp.as_deref());
+                    row(ui, &mut has, "device.row.storage", storage.as_deref());
+                    row(ui, &mut has, "device.row.storage_vendor", vendor.as_deref());
+                    row(ui, &mut has, "device.row.storage_check", prov.as_deref());
+                    row(ui, &mut has, "device.row.temperature", temp.as_deref());
                 });
         }
     }
@@ -288,11 +290,15 @@ impl AsgardApp {
                     })
             })
         });
-        let label = dev.firmware_build.as_deref().unwrap_or("This build");
+        let locale = self.config.locale();
+        let label = dev
+            .firmware_build
+            .as_deref()
+            .unwrap_or_else(|| t(locale, "common.this_build"));
         let body = if update_state.loading {
-            "Loading changelog...".to_owned()
+            t(locale, "device.whats_new.loading").to_owned()
         } else if let Some(ref err) = update_state.error {
-            format!("Unable to load changelog.\n\n{err}")
+            tf(locale, "device.whats_new.error", &[("err", err)])
         } else if let Some(notes) = matched_cl
             .and_then(|cl| cl.notes.as_deref())
             .map(str::trim)
@@ -300,18 +306,49 @@ impl AsgardApp {
         {
             format!("{label}\n\n{}", truncate_dialog_notes(notes, 1100))
         } else {
-            format!("No changelog notes published for {label}.")
+            tf(locale, "device.whats_new.empty", &[("build", label)])
         };
 
-        let _ = TwoUiSuggestiveDialog::new("asgard_whats_new_dialog", "What's new", &body)
-            .icon(TwoUiIcon::NewsOutline)
-            .width(420.0)
-            .action(DialogAction::primary("OK"))
-            .show(ctx, &mut self.connected.whats_new_dialog_open);
+        let _ = TwoUiSuggestiveDialog::new(
+            "asgard_whats_new_dialog",
+            t(locale, "device.row.whats_new"),
+            &body,
+        )
+        .icon(TwoUiIcon::NewsOutline)
+        .width(420.0)
+        .action(DialogAction::primary(t(locale, "common.ok")))
+        .show(ctx, &mut self.connected.whats_new_dialog_open);
     }
 }
 
-fn render_battery_section(ui: &mut Ui, dev: &ConnectedSamsungDevice) {
+fn render_battery_disclaimer(
+    ui: &mut Ui,
+    locale: Locale,
+    rated_mah: Option<u32>,
+    p: &TwoUiPalette,
+) {
+    let rated = rated_mah
+        .map(|r| {
+            let s = r.to_string();
+            tf(locale, "device.battery.rated_clause", &[("mah", &s)])
+        })
+        .unwrap_or_default();
+    let disclaimer = tf(locale, "device.battery.disclaimer", &[("rated", &rated)]);
+    Frame::NONE
+        .inner_margin(Margin::symmetric(20, 8))
+        .show(ui, |ui| {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(disclaimer)
+                        .font(font_id(ui, 12.0, TwoUiFontWeight::Regular))
+                        .color(p.text_muted),
+                )
+                .wrap_mode(TextWrapMode::Wrap),
+            );
+        });
+}
+
+fn render_battery_section(ui: &mut Ui, locale: Locale, dev: &ConnectedSamsungDevice) {
     let has_battery = dev.battery_percent.is_some()
         || dev.battery_capacity_typical_mah.is_some()
         || dev.battery_health_percent.is_some()
@@ -326,7 +363,7 @@ fn render_battery_section(ui: &mut Ui, dev: &ConnectedSamsungDevice) {
     }
 
     let p = &theme_from_ui(ui).palette;
-    SectionHeader::new("Battery information").show(ui);
+    SectionHeader::new(t(locale, "device.section.battery")).show(ui);
     CardSection::new()
         .inner_margin(Margin::symmetric(0, 6))
         .show(ui, |ui| {
@@ -334,14 +371,14 @@ fn render_battery_section(ui: &mut Ui, dev: &ConnectedSamsungDevice) {
             if let Some(pct) = dev.battery_percent {
                 let status_val = match dev.battery_status {
                     BatteryStatus::Unknown => format!("{pct}%"),
-                    other => format!("{} • {pct}%", other.label()),
+                    other => format!("{} • {pct}%", battery_status_label(other, locale)),
                 };
                 Frame::NONE
                     .inner_margin(Margin::symmetric(20, 12))
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 6.0;
                         ui.label(
-                            RichText::new("Battery status")
+                            RichText::new(t(locale, "device.row.battery_status"))
                                 .font(FontId::new(
                                     dimens::TEXT_LIST_PRIMARY,
                                     FontFamily::Proportional,
@@ -367,9 +404,10 @@ fn render_battery_section(ui: &mut Ui, dev: &ConnectedSamsungDevice) {
                 has = true;
             }
             let cap = dev.battery_capacity_typical_mah.map(|m| format!("{m} mAh"));
-            let health = dev
-                .battery_health_percent
-                .map_or_else(|| "Not available".to_owned(), |h| format!("{h}%"));
+            let health = dev.battery_health_percent.map_or_else(
+                || t(locale, "common.not_available").to_owned(),
+                |h| format!("{h}%"),
+            );
             let cycles = dev.battery_cycle_count.map(|c| c.to_string());
             let temp = dev
                 .battery_temp_tenths_c
@@ -384,72 +422,48 @@ fn render_battery_section(ui: &mut Ui, dev: &ConnectedSamsungDevice) {
                     format!("{ma} mA")
                 }
             });
-            add_optional_row(ui, &mut has, "Battery capacity (typical)", cap.as_deref());
-            add_optional_row(ui, &mut has, "Battery health", Some(&health));
-            add_optional_row(ui, &mut has, "Battery cycle count", cycles.as_deref());
-            add_optional_row(
-                ui,
-                &mut has,
-                "Manufacture date",
-                dev.battery_manufacture_date.as_deref(),
-            );
-            add_optional_row(
-                ui,
-                &mut has,
-                "First use date",
-                dev.battery_first_use_date.as_deref(),
-            );
-            add_optional_row(ui, &mut has, "Temperature", temp.as_deref());
-            add_optional_row(ui, &mut has, "Peak temperature", peak.as_deref());
-            add_optional_row(ui, &mut has, "Current", cur.as_deref());
+            let row = |ui: &mut Ui, has: &mut bool, key: &str, val: Option<&str>| {
+                add_optional_row(ui, has, t(locale, key), val);
+            };
+            row(ui, &mut has, "device.row.battery_capacity", cap.as_deref());
+            row(ui, &mut has, "device.row.battery_health", Some(&health));
+            row(ui, &mut has, "device.row.battery_cycles", cycles.as_deref());
+            let mfg = dev.battery_manufacture_date.as_deref();
+            row(ui, &mut has, "device.row.manufacture_date", mfg);
+            let first = dev.battery_first_use_date.as_deref();
+            row(ui, &mut has, "device.row.first_use_date", first);
+            row(ui, &mut has, "device.row.temperature", temp.as_deref());
+            row(ui, &mut has, "device.row.peak_temperature", peak.as_deref());
+            row(ui, &mut has, "device.row.current", cur.as_deref());
         });
-
-    let rated_clause = dev
-        .battery_capacity_rated_mah
-        .map(|r| format!(" The rated capacity is {r} mAh."))
-        .unwrap_or_default();
-    let disclaimer = format!(
-        "The typical capacity has been tested under third-party laboratory conditions. \
-         The typical capacity is the estimated average capacity considering the deviation \
-         in battery capacity among the battery samples tested under the IEC 61960 \
-         standard.{rated_clause} Actual battery life may vary depending on network \
-         environment, usage pattern, and other factors."
-    );
-    Frame::NONE
-        .inner_margin(Margin::symmetric(20, 8))
-        .show(ui, |ui| {
-            ui.add(
-                egui::Label::new(
-                    RichText::new(disclaimer)
-                        .font(font_id(ui, 12.0, TwoUiFontWeight::Regular))
-                        .color(p.text_muted),
-                )
-                .wrap_mode(TextWrapMode::Wrap),
-            );
-        });
+    render_battery_disclaimer(ui, locale, dev.battery_capacity_rated_mah, p);
 }
 
-fn render_hardware_security_section(ui: &mut Ui, dev: &ConnectedSamsungDevice) {
+fn render_hardware_security_section(ui: &mut Ui, locale: Locale, dev: &ConnectedSamsungDevice) {
     if dev.knox_warranty_bit.is_none() && dev.bootloader_locked.is_none() {
         return;
     }
-    SectionHeader::new("Hardware & security").show(ui);
+    SectionHeader::new(t(locale, "device.section.security")).show(ui);
     CardSection::new()
         .inner_margin(Margin::symmetric(0, 6))
         .show(ui, |ui| {
             let mut has = false;
             let knox = dev.knox_warranty_bit.as_deref().map(|bit| {
                 if bit == "0x0" || bit == "0" {
-                    "Official"
+                    t(locale, "device.knox.official")
                 } else {
-                    "Tripped"
+                    t(locale, "device.knox.tripped")
                 }
             });
-            let bl = dev
-                .bootloader_locked
-                .map(|locked| if locked { "Locked" } else { "Unlocked" });
-            add_optional_row(ui, &mut has, "Knox", knox);
-            add_optional_row(ui, &mut has, "Bootloader", bl);
+            let bl = dev.bootloader_locked.map(|locked| {
+                if locked {
+                    t(locale, "device.bootloader.locked")
+                } else {
+                    t(locale, "device.bootloader.unlocked")
+                }
+            });
+            add_optional_row(ui, &mut has, t(locale, "device.row.knox"), knox);
+            add_optional_row(ui, &mut has, t(locale, "device.row.bootloader"), bl);
         });
 }
 
@@ -461,8 +475,9 @@ mod tests {
     fn formats_storage_and_truncates_notes() {
         assert_eq!(format_storage_vendor("SKHYNIX"), "SK Hynix");
         assert_eq!(format_storage_vendor("SAMSUNG"), "Samsung");
-        assert_eq!(format_storage_provisioning("PASS"), "Passed");
-        assert_eq!(format_storage_provisioning("fail"), "Failed");
+        assert_eq!(format_storage_provisioning("PASS", Locale::En), "Passed");
+        assert_eq!(format_storage_provisioning("fail", Locale::En), "Failed");
+        assert_eq!(format_storage_provisioning("PASS", Locale::Ko), "정상");
         assert_eq!(truncate_dialog_notes("abcdef", 4), "abcd...");
         assert_eq!(truncate_dialog_notes("abc", 4), "abc");
         assert_eq!(normalize_ui_version("One UI 7.0"), "7.0");

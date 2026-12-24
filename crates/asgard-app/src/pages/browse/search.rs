@@ -4,6 +4,7 @@ use asgard_core::GalaxyDevice;
 use egui::{Align, Align2, Area, Id, Layout, Margin, Order, Ui, vec2};
 use egui_twoui::prelude::*;
 
+use crate::i18n::t;
 use crate::pages::browse::steps::render_empty_card;
 use crate::shell::AsgardApp;
 use crate::state::BrowseStep;
@@ -22,17 +23,18 @@ fn ease_cubic_directional(linear: f32, forward: bool) -> f32 {
 
 impl AsgardApp {
     pub fn render_browse_bottom_search_bar(&mut self, ui: &mut Ui) {
+        let locale = self.config.locale();
         let in_region_picker = matches!(self.browse.step, BrowseStep::RegionPicker { .. });
         let (query, hint, focus_id) = if in_region_picker {
             (
                 &mut self.browse.region_picker_query,
-                "Search region",
+                t(locale, "browse.search_region"),
                 Id::unique("asgard_browse_region_search_focus"),
             )
         } else {
             (
                 &mut self.browse.device_search_query,
-                "Search",
+                t(locale, "common.search"),
                 Id::unique("asgard_browse_catalog_search_focus"),
             )
         };
@@ -101,6 +103,7 @@ impl AsgardApp {
     ) {
         let (catalog_len, catalog_rev) = catalog_meta;
         let p = theme_from_ui(ui).palette;
+        let locale = self.config.locale();
 
         if catalog_len == 0
             && !db_syncing
@@ -110,11 +113,14 @@ impl AsgardApp {
                 ui,
                 TwoUiIcon::Info,
                 p.functional_red,
-                "Sync failed",
+                t(locale, "common.sync_failed"),
                 Some(err),
             );
             ui.add_space(10.0);
-            if ui.add(TwoUiButton::primary("Retry")).clicked() {
+            if ui
+                .add(TwoUiButton::primary(t(locale, "common.retry")))
+                .clicked()
+            {
                 self.trigger_sync_galaxy_db(ui.ctx(), false);
             }
             ui.add_space(12.0);
@@ -131,7 +137,7 @@ impl AsgardApp {
 
         if catalog_rows.is_empty() && !show_manual_fallback {
             if !db_syncing {
-                render_empty_card(ui, "No results");
+                render_empty_card(ui, t(locale, "common.no_results"));
             }
             return;
         }

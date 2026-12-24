@@ -11,6 +11,7 @@ use asgard_core::{
 use egui::Ui;
 use egui_twoui::prelude::*;
 
+use crate::i18n::{t, tf};
 use crate::shell::AsgardApp;
 use crate::state::DeviceUpdateState;
 
@@ -106,28 +107,28 @@ impl AsgardApp {
 
     /// Renders the modal explaining why a non-ADB device cannot open its overview page.
     pub fn render_non_adb_dialog(&mut self, ctx: &egui::Context) {
+        let locale = self.config.locale();
         let non_adb_body = self
             .connected
             .non_adb_dialog_device
             .as_ref()
             .map(|dev| match dev.connection_mode {
-                DeviceConnectionMode::AdbUnauthorized => format!(
-                    "{} is waiting for USB debugging authorization.\n\n\
-                     Tap Allow on your phone's prompt, or turn on USB debugging \
-                     in Developer options.",
-                    dev.display_title()
+                DeviceConnectionMode::AdbUnauthorized => tf(
+                    locale,
+                    "device.non_adb.unauthorized",
+                    &[("device", dev.display_title())],
                 ),
-                _ => format!(
-                    "{} is connected using standard USB instead of USB debugging mode.\n\n\
-                     Turn on USB debugging in Developer options on your phone to continue.",
-                    dev.display_title()
+                _ => tf(
+                    locale,
+                    "device.non_adb.usb_standard",
+                    &[("device", dev.display_title())],
                 ),
             })
             .unwrap_or_default();
-        let _ = TwoUiDialog::new("asgard_non_adb_dialog", "USB debugging required")
+        let _ = TwoUiDialog::new("asgard_non_adb_dialog", t(locale, "device.non_adb.title"))
             .body(&non_adb_body)
-            .action(DialogAction::cancel("Close"))
-            .action(DialogAction::primary("OK"))
+            .action(DialogAction::cancel(t(locale, "common.close")))
+            .action(DialogAction::primary(t(locale, "common.ok")))
             .show(ctx, &mut self.connected.non_adb_dialog_open, |_| {});
         if !self.connected.non_adb_dialog_open {
             self.connected.non_adb_dialog_device = None;

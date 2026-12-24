@@ -7,17 +7,23 @@ use egui::{
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
+use crate::i18n::{Locale, connected_device_mode_label, flash_stage_label, t, tf};
 use crate::shell::AsgardApp;
 use crate::state::FlashUiState;
 
 const TOP_PILL_HEIGHT: f32 = 44.0;
 
-fn format_non_download_mode_status(dev: &ConnectedSamsungDevice) -> String {
-    let label = dev.connection_label();
-    if label.to_ascii_lowercase().ends_with("mode") {
-        format!("Device is still in {label}")
+fn format_non_download_mode_status(dev: &ConnectedSamsungDevice, locale: Locale) -> String {
+    let label = connected_device_mode_label(dev, locale);
+    let en_label = dev.connection_label();
+    if en_label.to_ascii_lowercase().ends_with("mode") {
+        tf(locale, "flash.device_still_in_mode", &[("mode", label)])
     } else {
-        format!("Device is still in {label} mode")
+        tf(
+            locale,
+            "flash.device_still_in_mode_suffix",
+            &[("mode", label)],
+        )
     }
 }
 
@@ -25,6 +31,7 @@ fn resolve_flash_device_pill(
     flash_snap: &FlashUiState,
     connected_devices: &[ConnectedSamsungDevice],
     catalog: &DeviceCatalog,
+    locale: Locale,
 ) -> (TwoUiIcon, String) {
     if flash_snap.device_connected {
         let dl_name = connected_devices
@@ -48,12 +55,15 @@ fn resolve_flash_device_pill(
                     .as_ref()
                     .and_then(|i| i.model.clone())
             })
-            .unwrap_or_else(|| "Samsung device".to_owned());
+            .unwrap_or_else(|| t(locale, "common.samsung_device").to_owned());
         (TwoUiIcon::Device, dl_name)
     } else if let Some(dev) = connected_devices.first() {
         (TwoUiIcon::DeviceOutline, dev.display_title().to_owned())
     } else {
-        (TwoUiIcon::DeviceMobileDisconnect, "No device".to_owned())
+        (
+            TwoUiIcon::DeviceMobileDisconnect,
+            t(locale, "flash.no_device").to_owned(),
+        )
     }
 }
 
@@ -69,8 +79,9 @@ impl AsgardApp {
         let dark = theme.mode.is_dark();
         let p = &theme.palette;
         let busy = flash_snap.flashing || flash_snap.is_verifying_md5();
+        let locale = self.config.locale();
         let (status_icon, dev_name) =
-            resolve_flash_device_pill(flash_snap, connected_devices, catalog);
+            resolve_flash_device_pill(flash_snap, connected_devices, catalog, locale);
 
         ui.horizontal(|ui| {
             ui.spacing_mut().interact_size.y = TOP_PILL_HEIGHT;
@@ -147,11 +158,12 @@ impl AsgardApp {
         );
         act_ui.spacing_mut().item_spacing.x = 2.0;
 
+        let locale = self.config.locale();
         let dl_btn = TwoUiIconButton::new(TwoUiIcon::Download)
             .size(36.0)
             .icon_size(18.0)
             .tint(p.text_primary)
-            .tooltip("Reboot to Download mode");
+            .tooltip(t(locale, "flash.tooltip.reboot_dl"));
         if act_ui
             .add_enabled(!flash_snap.rebooting_to_dl && !busy, dl_btn)
             .clicked()
@@ -159,7 +171,7 @@ impl AsgardApp {
             if flash_snap.device_connected {
                 self.toast.show_message(
                     act_ui.ctx(),
-                    format!("{dev_name} already on Download Mode"),
+                    tf(locale, "flash.toast.already_dl", &[("device", dev_name)]),
                     2.4,
                 );
             } else {
@@ -171,7 +183,7 @@ impl AsgardApp {
             .size(36.0)
             .icon_size(18.0)
             .tint(p.text_primary)
-            .tooltip("Select folder");
+            .tooltip(t(locale, "flash.tooltip.select_folder"));
         if act_ui.add_enabled(!busy, dir_btn).clicked()
             && let Some(dir) = rfd::FileDialog::new().pick_folder()
         {
@@ -189,7 +201,7 @@ impl AsgardApp {
             .size(36.0)
             .icon_size(18.0)
             .tint(p.text_primary)
-            .tooltip("Reset");
+            .tooltip(t(locale, "common.reset"));
         if act_ui.add_enabled(!busy, reset_btn).clicked() {
             self.flash.reset_confirm_open = true;
         }
@@ -217,12 +229,13 @@ impl AsgardApp {
                 .gradient(is_flashing),
         );
         ui.add_space(4.0);
+        let locale = self.config.locale();
         ui.horizontal(|ui| {
             let status_label = if is_flashing || flash_snap.stage != FlashStage::Idle {
                 flash_snap
                     .active_log_line
                     .as_deref()
-                    .unwrap_or_else(|| flash_snap.stage.label())
+                    .unwrap_or_else(|| flash_stage_label(flash_snap.stage, locale))
             } else {
                 ""
             };
@@ -237,13 +250,13 @@ impl AsgardApp {
                 } else if is_flashing || flash_snap.stage == FlashStage::Failed {
                     format!("{:.0}%", frac * 100.0)
                 } else if flash_snap.device_connected {
-                    "Ready".to_owned()
+                    t(locale, "common.ready").to_owned()
                 } else if let Some(dev) = connected_devices.iter().find(|d| !d.is_download_mode()) {
-                    format_non_download_mode_status(dev)
+                    format_non_download_mode_status(dev, locale)
                 } else if !connected_devices.is_empty() {
-                    "Ready".to_owned()
+                    t(locale, "common.ready").to_owned()
                 } else {
-                    "No device".to_owned()
+                    t(locale, "flash.no_device").to_owned()
                 };
                 ui.label(
                     RichText::new(right)

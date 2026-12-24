@@ -9,6 +9,7 @@ use asgard_core::{CscItem, GalaxyDevice, HistoryItem};
 use egui::{RichText, Ui};
 use egui_twoui::prelude::*;
 
+use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
 use crate::state::{AppPage, BrowseStep};
 use crate::tasks::{spawn_fetch_my_device_builds, spawn_sync_galaxy_db};
@@ -44,14 +45,19 @@ pub struct BrowseState {
     pub lower_binary_ack_draft: bool,
 }
 
-pub(super) fn browse_back_header(ui: &mut Ui, title: &str, subtitle: Option<&str>) -> bool {
+pub(super) fn browse_back_header(
+    ui: &mut Ui,
+    locale: Locale,
+    title: &str,
+    subtitle: Option<&str>,
+) -> bool {
     let theme = theme_from_ui(ui);
     let p = &theme.palette;
     let mut back_clicked = false;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         if ui
-            .add(TwoUiIconButton::new(TwoUiIcon::Back).tooltip("Back"))
+            .add(TwoUiIconButton::new(TwoUiIcon::Back).tooltip(t(locale, "common.back")))
             .clicked()
         {
             back_clicked = true;
@@ -105,8 +111,9 @@ impl AsgardApp {
         if db_syncing || builds_loading {
             ui.ctx().request_repaint();
         }
+        let locale = self.config.locale();
         if db_syncing && cat_len > 0 {
-            render_syncing_row(ui);
+            render_syncing_row(ui, locale);
         }
 
         if let BrowseStep::RegionPicker {
@@ -164,13 +171,14 @@ impl AsgardApp {
         db_error: Option<&str>,
     ) -> bool {
         let p = theme_from_ui(ui).palette;
+        let locale = self.config.locale();
         if db_syncing {
             ui.add_space(44.0);
             ui.vertical_centered(|ui| {
                 ui.add(TwoUiSpinner::indeterminate(SpinnerSize::Large));
                 ui.add_space(12.0);
                 ui.label(
-                    RichText::new("Loading")
+                    RichText::new(t(locale, "common.loading"))
                         .font(font_id(ui, 14.5, TwoUiFontWeight::Medium))
                         .color(p.text_muted),
                 );
@@ -182,11 +190,14 @@ impl AsgardApp {
                 ui,
                 TwoUiIcon::Info,
                 p.functional_red,
-                "Sync failed",
+                t(locale, "common.sync_failed"),
                 Some(err),
             );
             ui.add_space(10.0);
-            if ui.add(TwoUiButton::primary("Retry")).clicked() {
+            if ui
+                .add(TwoUiButton::primary(t(locale, "common.retry")))
+                .clicked()
+            {
                 self.trigger_sync_galaxy_db(ui.ctx(), false);
             }
             return true;
@@ -268,13 +279,13 @@ impl AsgardApp {
     }
 }
 
-fn render_syncing_row(ui: &mut Ui) {
+fn render_syncing_row(ui: &mut Ui, locale: Locale) {
     let p = theme_from_ui(ui).palette;
     ui.horizontal(|ui| {
         ui.add(TwoUiSpinner::indeterminate(SpinnerSize::Small));
         ui.add_space(8.0);
         ui.label(
-            RichText::new("Syncing")
+            RichText::new(t(locale, "common.syncing"))
                 .font(font_id(ui, 13.0, TwoUiFontWeight::Medium))
                 .color(p.text_muted),
         );

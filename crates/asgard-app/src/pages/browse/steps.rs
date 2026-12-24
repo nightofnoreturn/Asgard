@@ -4,6 +4,7 @@ use asgard_core::{GalaxyCategory, GalaxyDevice, GalaxyTabSubCategory};
 use egui::{Margin, RichText, Ui};
 use egui_twoui::prelude::*;
 
+use crate::i18n::{category_title, t, tab_subcategory_title, tf, tp};
 use crate::pages::browse::browse_back_header;
 use crate::shell::AsgardApp;
 use crate::state::BrowseStep;
@@ -40,21 +41,24 @@ impl AsgardApp {
     }
 
     fn render_categories_step(&mut self, ui: &mut Ui) {
+        let locale = self.config.locale();
         let Ok(guard) = self.shared.lock() else {
             return;
         };
         let counts = guard.device_catalog.category_counts();
         drop(guard);
 
-        SectionHeader::new("Categories").top_space(4.0).show(ui);
+        SectionHeader::new(t(locale, "browse.categories"))
+            .top_space(4.0)
+            .show(ui);
         let mut chosen = None;
         CardSection::new()
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 for (idx, (cat, count)) in counts.into_iter().enumerate() {
                     let resp = ui.add(
-                        CardItem::new(cat.title())
-                            .summary(format!("{count} models"))
+                        CardItem::new(category_title(cat, locale))
+                            .summary(tp(locale, "browse.count.models", count as u64, &[]))
                             .chevron()
                             .enabled(count > 0)
                             .top_divider(idx > 0),
@@ -77,7 +81,8 @@ impl AsgardApp {
     }
 
     fn render_tab_subcategories_step(&mut self, ui: &mut Ui) {
-        if browse_back_header(ui, GalaxyCategory::Tab.title(), None) {
+        let locale = self.config.locale();
+        if browse_back_header(ui, locale, category_title(GalaxyCategory::Tab, locale), None) {
             self.browse.step = BrowseStep::Categories;
             return;
         }
@@ -90,7 +95,7 @@ impl AsgardApp {
         drop(guard);
 
         if subs.is_empty() {
-            render_empty_card(ui, "No devices");
+            render_empty_card(ui, t(locale, "browse.no_devices"));
             return;
         }
 
@@ -101,8 +106,8 @@ impl AsgardApp {
                 for (idx, (sub, count)) in subs.into_iter().enumerate() {
                     if ui
                         .add(
-                            CardItem::new(sub.title())
-                                .summary(format!("{count} models"))
+                            CardItem::new(tab_subcategory_title(sub, locale))
+                                .summary(tp(locale, "browse.count.models", count as u64, &[]))
                                 .chevron()
                                 .top_divider(idx > 0),
                         )
@@ -127,8 +132,12 @@ impl AsgardApp {
         category: GalaxyCategory,
         tab_sub: Option<GalaxyTabSubCategory>,
     ) {
-        let title = tab_sub.map_or(category.title(), |s| s.title());
-        if browse_back_header(ui, title, None) {
+        let locale = self.config.locale();
+        let title = tab_sub.map_or_else(
+            || category_title(category, locale),
+            |s| tab_subcategory_title(s, locale),
+        );
+        if browse_back_header(ui, locale, title, None) {
             self.browse.step = if tab_sub.is_some() {
                 BrowseStep::TabSubCategories
             } else {
@@ -145,7 +154,7 @@ impl AsgardApp {
         drop(guard);
 
         if lineups.is_empty() {
-            render_empty_card(ui, "No devices");
+            render_empty_card(ui, t(locale, "browse.no_devices"));
             return;
         }
 
@@ -155,15 +164,32 @@ impl AsgardApp {
             .show(ui, |ui| {
                 for (idx, lineup) in lineups.iter().enumerate() {
                     let summary = if lineup.device_names.len() > 1 {
-                        format!(
-                            "{} models · {} variants",
-                            lineup.device_names.len(),
-                            lineup.total_variants
+                        let models = tp(
+                            locale,
+                            "browse.count.models",
+                            lineup.device_names.len() as u64,
+                            &[],
+                        );
+                        let variants = tp(
+                            locale,
+                            "browse.count.variants",
+                            lineup.total_variants as u64,
+                            &[],
+                        );
+                        tf(
+                            locale,
+                            "browse.count.pair",
+                            &[("first", &models), ("second", &variants)],
                         )
                     } else if lineup.total_variants > 1 {
-                        format!("{} variants", lineup.total_variants)
+                        tp(
+                            locale,
+                            "browse.count.variants",
+                            lineup.total_variants as u64,
+                            &[],
+                        )
                     } else {
-                        "1 model".to_owned()
+                        tp(locale, "browse.count.models", 1, &[])
                     };
                     if ui
                         .add(
@@ -233,7 +259,8 @@ impl AsgardApp {
         lineup_key: &str,
         lineup_title: &str,
     ) {
-        if browse_back_header(ui, lineup_title, None) {
+        let locale = self.config.locale();
+        if browse_back_header(ui, locale, lineup_title, None) {
             self.browse.step = BrowseStep::Lineups { category, tab_sub };
             return;
         }
@@ -248,7 +275,7 @@ impl AsgardApp {
         drop(guard);
 
         if models.is_empty() {
-            render_empty_card(ui, "No models");
+            render_empty_card(ui, t(locale, "browse.no_models"));
             return;
         }
 
@@ -258,7 +285,12 @@ impl AsgardApp {
             .show(ui, |ui| {
                 for (idx, group) in models.iter().enumerate() {
                     let summary = if group.variants.len() > 1 {
-                        format!("{} variants", group.variants.len())
+                        tp(
+                            locale,
+                            "browse.count.variants",
+                            group.variants.len() as u64,
+                            &[],
+                        )
                     } else {
                         group
                             .variants
@@ -307,7 +339,13 @@ impl AsgardApp {
         lineup: (Option<String>, Option<String>),
         marketing_name: &str,
     ) {
-        if browse_back_header(ui, marketing_name, Some("Available models")) {
+        let locale = self.config.locale();
+        if browse_back_header(
+            ui,
+            locale,
+            marketing_name,
+            Some(t(locale, "browse.available_models")),
+        ) {
             self.browse.step = match lineup {
                 (Some(key), Some(title)) => BrowseStep::Models {
                     category,
@@ -330,7 +368,7 @@ impl AsgardApp {
         drop(guard);
 
         if variants.is_empty() {
-            render_empty_card(ui, "No variants");
+            render_empty_card(ui, t(locale, "browse.no_variants"));
             return;
         }
 

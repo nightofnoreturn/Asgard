@@ -12,6 +12,7 @@ use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
 use super::resolve_service_device_name;
+use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
 use crate::state::{PairAttemptMode, WirelessPairState};
 use crate::tasks::{WirelessPairRequest, spawn_pair_wireless_device, spawn_scan_mdns_services};
@@ -144,6 +145,7 @@ fn render_otp_cells(
 
 fn render_device_list_rows(
     ui: &mut Ui,
+    locale: Locale,
     rows: &[PairableDeviceRow],
     p: &TwoUiPalette,
 ) -> Option<(String, String)> {
@@ -181,7 +183,7 @@ fn render_device_list_rows(
                                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                         if ui
                                             .add(
-                                                TwoUiButton::primary("Pair")
+                                                TwoUiButton::primary(t(locale, "common.pair"))
                                                     .min_size(vec2(76.0, 36.0)),
                                             )
                                             .clicked()
@@ -197,14 +199,14 @@ fn render_device_list_rows(
     chosen
 }
 
-fn render_pair_list_header(ui: &mut Ui, p: &TwoUiPalette) -> bool {
+fn render_pair_list_header(ui: &mut Ui, locale: Locale, p: &TwoUiPalette) -> bool {
     let mut close_clicked = false;
     ui.allocate_ui_with_layout(
         vec2(ui.available_width(), 34.0),
         Layout::left_to_right(Align::Center),
         |ui| {
             ui.label(
-                RichText::new("Pair with pairing code")
+                RichText::new(t(locale, "pair.with_code"))
                     .font(font_id(ui, 18.0, TwoUiFontWeight::SemiBold))
                     .color(p.text_primary),
             );
@@ -213,7 +215,7 @@ fn render_pair_list_header(ui: &mut Ui, p: &TwoUiPalette) -> bool {
                     .size(32.0)
                     .icon_size(15.0)
                     .tint(p.text_primary)
-                    .tooltip("Close");
+                    .tooltip(t(locale, "common.close"));
                 close_clicked = ui.add(btn).clicked();
             });
         },
@@ -221,7 +223,7 @@ fn render_pair_list_header(ui: &mut Ui, p: &TwoUiPalette) -> bool {
     close_clicked
 }
 
-fn render_pair_list_empty(ui: &mut Ui, p: &TwoUiPalette) {
+fn render_pair_list_empty(ui: &mut Ui, locale: Locale, p: &TwoUiPalette) {
     CardSection::new()
         .inner_margin(Margin::symmetric(20, 24))
         .show(ui, |ui| {
@@ -230,11 +232,11 @@ fn render_pair_list_empty(ui: &mut Ui, p: &TwoUiPalette) {
                 ui.spacing_mut().item_spacing.y = 8.0;
                 ui.add(TwoUiSpinner::indeterminate(SpinnerSize::Small));
                 ui.label(
-                    RichText::new("Searching for devices...")
+                    RichText::new(t(locale, "pair.searching"))
                         .font(font_id(ui, 14.0, TwoUiFontWeight::Medium))
                         .color(p.text_secondary),
                 );
-                let hint = "Open Wireless debugging -> Pair device with pairing code on your phone";
+                let hint = t(locale, "pair.searching_hint");
                 ui.label(
                     RichText::new(hint)
                         .font(font_id(ui, 12.0, TwoUiFontWeight::Regular))
@@ -327,6 +329,7 @@ impl AsgardApp {
         let mut close_clicked = false;
         let mut chosen_target = None;
 
+        let locale = self.config.locale();
         let modal_resp = Modal::new(Id::unique("asgard_pair_device_list_modal"))
             .area(area)
             .backdrop_color(p.backdrop.gamma_multiply(alpha_t))
@@ -343,11 +346,11 @@ impl AsgardApp {
                         ui.multiply_opacity(alpha_t);
                         ui.set_width(modal_w);
                         ui.spacing_mut().item_spacing.y = 12.0;
-                        close_clicked = render_pair_list_header(ui, p);
+                        close_clicked = render_pair_list_header(ui, locale, p);
                         if rows.is_empty() {
-                            render_pair_list_empty(ui, p);
+                            render_pair_list_empty(ui, locale, p);
                         } else {
-                            chosen_target = render_device_list_rows(ui, &rows, p);
+                            chosen_target = render_device_list_rows(ui, locale, &rows, p);
                         }
                     },
                 );
@@ -400,6 +403,7 @@ impl AsgardApp {
             .order(Order::Foreground);
         let cursor_on = ((ctx.input(|i| i.time) * 2.0) as u64).is_multiple_of(2);
 
+        let locale = self.config.locale();
         let modal_resp = Modal::new(Id::unique("asgard_pair_otp_modal"))
             .area(area)
             .backdrop_color(p.backdrop.gamma_multiply(alpha_t))
@@ -426,12 +430,12 @@ impl AsgardApp {
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 10.0;
                             let btn_w = (304.0 - 10.0) * 0.5;
-                            let cancel_btn =
-                                TwoUiButton::contained("Cancel").min_size(vec2(btn_w, 44.0));
+                            let cancel_btn = TwoUiButton::contained(t(locale, "common.cancel"))
+                                .min_size(vec2(btn_w, 44.0));
                             if ui.add(cancel_btn).clicked() {
                                 cancel_now = true;
                             }
-                            let pair_btn = TwoUiButton::contained_primary("Pair")
+                            let pair_btn = TwoUiButton::contained_primary(t(locale, "common.pair"))
                                 .min_size(vec2(btn_w, 44.0))
                                 .enabled(all_filled);
                             if ui.add(pair_btn).clicked() && all_filled {

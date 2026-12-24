@@ -10,6 +10,7 @@ use asgard_core::{
     reboot_connected_to_download_mode, verify_package_md5,
 };
 
+use crate::i18n::{flash_stage_label, t};
 use crate::state::{FlashErrorDialogState, SharedUiState};
 
 const MAX_FLASH_LOGS: usize = 250;
@@ -93,18 +94,18 @@ pub fn spawn_reboot_to_download_mode(
         match res {
             Ok(outcome) => {
                 if let Ok(mut guard) = shared.lock() {
-                    let (log_msg, toast_msg) = match outcome {
+                    let (log_msg, toast_key) = match outcome {
                         DownloadModeReboot::AlreadyInDownloadMode => (
                             "Device is already in Download Mode.",
-                            "Already in Download Mode",
+                            "flash.toast.already_dl_short",
                         ),
                         DownloadModeReboot::Sent => (
                             "Reboot command sent. Waiting for Download Mode...",
-                            "Rebooting to Download Mode...",
+                            "flash.toast.rebooting_dl",
                         ),
                     };
                     push_flash_log(&mut guard.flash.logs, log_msg.to_owned());
-                    guard.pending_toast = Some(toast_msg.to_owned());
+                    guard.pending_toast = Some(t(guard.active_locale, toast_key).to_owned());
                 }
                 ctx.request_repaint();
                 tokio::time::sleep(Duration::from_secs(3)).await;
@@ -270,17 +271,20 @@ pub fn spawn_flash_execution(
             guard.flash.flashing = false;
             match result {
                 Ok(()) => {
+                    let locale = guard.active_locale;
                     guard.flash.stage = FlashStage::Completed;
-                    guard.flash.active_log_line = Some("Completed".to_owned());
+                    guard.flash.active_log_line =
+                        Some(flash_stage_label(FlashStage::Completed, locale).to_owned());
                     if options.device_info_only {
-                        guard.pending_toast = Some("DeviceInfo check completed".to_owned());
+                        guard.pending_toast =
+                            Some(t(locale, "flash.toast.device_info_done").to_owned());
                     } else {
-                        let msg = if options.auto_reboot {
-                            "Flash completed. Your device will reboot automatically."
+                        let key = if options.auto_reboot {
+                            "flash.dialog.complete.auto_reboot"
                         } else {
-                            "Flash completed. You can reboot your device now."
+                            "flash.dialog.complete.manual_reboot"
                         };
-                        guard.flash.pending_complete_dialog = Some(msg.to_owned());
+                        guard.flash.pending_complete_dialog = Some(t(locale, key).to_owned());
                     }
                 }
                 Err(err) => {

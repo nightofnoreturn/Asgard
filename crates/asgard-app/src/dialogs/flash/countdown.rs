@@ -9,9 +9,12 @@ use egui_twoui::feedback::{interaction_factors, interactive_fill, recoil_rect};
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::{colors, dimens, gray};
 
+use crate::i18n::{Locale, t};
+
 /// Shows a destructive confirmation dialog whose confirm button unlocks after 5 seconds.
 pub(super) fn show_wipe_flash_countdown_dialog(
     ctx: &egui::Context,
+    locale: Locale,
     open: &mut bool,
     opened_at: Instant,
 ) -> bool {
@@ -60,9 +63,9 @@ pub(super) fn show_wipe_flash_countdown_dialog(
                     ui.multiply_opacity(alpha_t);
                     ui.set_width(420.0);
                     ui.spacing_mut().item_spacing.y = 12.0;
-                    render_wipe_body(ui);
+                    render_wipe_body(ui, locale);
                     ui.add_space(6.0);
-                    let (cancel, ok) = render_wipe_buttons(ui, p, remaining);
+                    let (cancel, ok) = render_wipe_buttons(ui, locale, p, remaining);
                     cancel_clicked = cancel;
                     confirm_clicked = ok;
                 },
@@ -83,24 +86,26 @@ pub(super) fn show_wipe_flash_countdown_dialog(
     confirm_clicked
 }
 
-fn render_wipe_body(ui: &mut egui::Ui) {
+fn render_wipe_body(ui: &mut egui::Ui, locale: Locale) {
     ui.horizontal(|ui| {
         TwoUiIcon::ErrorFilled.show(ui, 28.0, colors::RED_DARK);
         ui.add_space(10.0);
         ui.label(
-            egui::RichText::new("Erase all data and flash?")
+            egui::RichText::new(t(locale, "flash.dialog.wipe.title"))
                 .font(font_id_for(ui.ctx(), 18.0, TwoUiFontWeight::SemiBold))
                 .color(gray::GRAY_01),
         );
     });
-    let body = "You selected CSC, which will erase all data on your device. \
-                Make sure you have backed up all phone data before continuing. \
-                This action cannot be canceled once started. Make sure the \
-                binaries are correct and keep the device connected.";
+    let body = t(locale, "flash.dialog.wipe.body");
     ui.label(egui::RichText::new(body).size(14.5).color(gray::GRAY_20));
 }
 
-fn render_wipe_buttons(ui: &mut egui::Ui, p: &TwoUiPalette, remaining: u64) -> (bool, bool) {
+fn render_wipe_buttons(
+    ui: &mut egui::Ui,
+    locale: Locale,
+    p: &TwoUiPalette,
+    remaining: u64,
+) -> (bool, bool) {
     let btn_w = (420.0 - 10.0) * 0.5;
     let btn_r = CornerRadius::same(dimens::CAPSULE_CORNER_RADIUS);
     let mut cancel_clicked = false;
@@ -116,7 +121,7 @@ fn render_wipe_buttons(ui: &mut egui::Ui, p: &TwoUiPalette, remaining: u64) -> (
             let base = Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 0x20);
             ui.painter()
                 .rect_filled(paint_r, btn_r, interactive_fill(base, p, ht * 0.7, pt));
-            paint_centered_label(ui, paint_r, "Cancel", gray::GRAY_01);
+            paint_centered_label(ui, paint_r, t(locale, "common.cancel"), gray::GRAY_01);
         }
         cancel_clicked = resp_cancel.clicked();
 
@@ -132,7 +137,7 @@ fn render_wipe_buttons(ui: &mut egui::Ui, p: &TwoUiPalette, remaining: u64) -> (
                 let (pt, ht) = interaction_factors(ui, &resp_ok);
                 let pr = recoil_rect(r_ok, pt, 1.4);
                 let f = interactive_fill(colors::RED_LIGHT, p, ht * 0.7, pt);
-                (pr, f, gray::WHITE, "OK".to_owned())
+                (pr, f, gray::WHITE, t(locale, "common.ok").to_owned())
             } else {
                 let muted = Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 0x10);
                 (r_ok, muted, gray::GRAY_40, remaining.to_string())

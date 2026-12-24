@@ -8,6 +8,7 @@ use egui::{CornerRadius, Id, Rect, Sense, Ui, vec2};
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
+use crate::i18n::{Locale, t, tp};
 use crate::shell::AsgardApp;
 use crate::tasks::spawn_flash_execution;
 
@@ -33,14 +34,17 @@ impl AsgardApp {
         let mut start_clicked = false;
         let mut options_tapped = false;
 
+        let locale = self.config.locale();
         show_bottom_floating_bar(ui, 16.0, Id::unique("asgard_flash_bottom_bar"), |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 ui.add_enabled_ui(!flash_flashing, |ui| {
                     ui.allocate_ui(vec2(220.0, 64.0), |ui| {
                         let items = [
-                            BottomNavItem::new("Flash").icon(TwoUiIcon::LightningOutline),
-                            BottomNavItem::new("Options").icon(TwoUiIcon::SettingsOutline),
+                            BottomNavItem::new(t(locale, "nav.flash"))
+                                .icon(TwoUiIcon::LightningOutline),
+                            BottomNavItem::new(t(locale, "nav.options"))
+                                .icon(TwoUiIcon::SettingsOutline),
                         ];
                         MainTabBar::new("asgard_flash_main_tabs", &items, &mut tab_draft).show(ui);
                     });
@@ -50,6 +54,7 @@ impl AsgardApp {
                 }
                 start_clicked = render_flash_launch_button(
                     ui,
+                    locale,
                     can_start,
                     self.flash.options.device_info_only,
                     &theme,
@@ -76,12 +81,8 @@ impl AsgardApp {
         self.flash.tab_idx = 0;
         self.flash.options_tap_count = self.flash.options_tap_count.saturating_add(1);
         if self.flash.options_tap_count < 7 {
-            let rem = 7 - self.flash.options_tap_count;
-            let word = if rem == 1 { "time" } else { "times" };
-            let msg = format!(
-                "You are about to access advanced flash settings. \
-                 Tap {rem} more {word} to continue."
-            );
+            let rem = u64::from(7 - self.flash.options_tap_count);
+            let msg = tp(self.config.locale(), "flash.debug.taps_remaining", rem, &[]);
             self.toast.show_message(ctx, msg, 2.2);
         } else {
             self.flash.options_tap_count = 0;
@@ -126,6 +127,7 @@ impl AsgardApp {
 
 fn render_flash_launch_button(
     ui: &mut Ui,
+    locale: Locale,
     can_start: bool,
     device_info_only: bool,
     theme: &TwoUiTheme,
@@ -176,9 +178,9 @@ fn render_flash_launch_button(
         );
     }
     let tip = if device_info_only {
-        "Read DeviceInfo"
+        t(locale, "flash.tooltip.read_device_info")
     } else {
-        "Flash"
+        t(locale, "nav.flash")
     };
     can_start && resp.on_hover_text(tip).clicked()
 }

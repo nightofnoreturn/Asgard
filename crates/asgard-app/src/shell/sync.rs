@@ -13,7 +13,7 @@ use egui_twoui::tokens::dimens;
 
 use super::AsgardApp;
 use crate::format::load_downloads_history;
-use crate::i18n::{page_title, tr};
+use crate::i18n::{Locale, page_title, t, tf, tp};
 use crate::state::{
     AppPage, CONNECTED_DEVICE_PAGE_BASE, FlashErrorDialogState, PendingMd5Result, SettingsSubPage,
     SharedUiState, SnackAction,
@@ -52,9 +52,10 @@ impl FrameSharedSnap {
     }
 }
 
-pub(super) fn init_shared_state() -> (Arc<Mutex<SharedUiState>>, bool) {
+pub(super) fn init_shared_state(initial_locale: Locale) -> (Arc<Mutex<SharedUiState>>, bool) {
     let mut initial = SharedUiState {
         completed_downloads: load_downloads_history(),
+        active_locale: initial_locale,
         ..SharedUiState::default()
     };
     initial.next_download_id = initial
@@ -130,16 +131,21 @@ pub(super) fn take_frame_snapshot(shared: &Arc<Mutex<SharedUiState>>) -> FrameSh
 
 pub(super) fn build_drawer_entries<'a>(
     snap: &'a FrameSharedSnap,
-    korean: bool,
+    locale: Locale,
     dl_badge: &'a str,
 ) -> Vec<DrawerEntry<'a>> {
-    let item = |page: AppPage| DrawerEntry::item(page.id(), page_title(page, korean), page.icon());
+    let item = |page: AppPage| DrawerEntry::item(page.id(), page_title(page, locale), page.icon());
     let mut entries = Vec::with_capacity(snap.connected_devices.len() + 8);
     for (idx, dev) in snap.connected_devices.iter().enumerate() {
         let id = CONNECTED_DEVICE_PAGE_BASE + idx;
         let has_update = snap.device_has_update.get(idx).copied().unwrap_or(false);
         let entry = if has_update {
-            DrawerEntry::with_badge(id, dev.display_title(), TwoUiIcon::DeviceOutline, "Update")
+            DrawerEntry::with_badge(
+                id,
+                dev.display_title(),
+                TwoUiIcon::DeviceOutline,
+                t(locale, "nav.update_badge"),
+            )
         } else {
             DrawerEntry::item(id, dev.display_title(), TwoUiIcon::DeviceOutline)
         };
@@ -151,7 +157,7 @@ pub(super) fn build_drawer_entries<'a>(
     entries.push(if snap.active_download_count > 0 {
         DrawerEntry::with_badge(
             AppPage::Downloads.id(),
-            page_title(AppPage::Downloads, korean),
+            page_title(AppPage::Downloads, locale),
             AppPage::Downloads.icon(),
             dl_badge,
         )
@@ -234,6 +240,7 @@ fn paint_locked_veil(
 
 impl AsgardApp {
     pub(super) fn apply_frame_events(&mut self, ctx: &egui::Context, snap: &FrameSharedSnap) {
+        let locale = self.config.locale();
         if let Some(ref msg) = snap.pending_toast {
             self.toast.show_message(ctx, msg.clone(), 2.4);
         }
@@ -241,7 +248,7 @@ impl AsgardApp {
             if ctx.input(|i| i.viewport().close_requested()) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 self.toast
-                    .show_message(ctx, "Cannot close Asgard while flashing", 2.4);
+                    .show_message(ctx, t(locale, "shell.close_guard_flashing"), 2.4);
             }
             self.page_id = AppPage::Flash.id();
             self.flash.entry_accepted = true;
@@ -262,11 +269,12 @@ impl AsgardApp {
             }
         }
         if snap.newly_completed > 0 {
-            let msg = if snap.newly_completed == 1 {
-                "1 download has been completed".to_owned()
-            } else {
-                format!("{} downloads have been completed", snap.newly_completed)
-            };
+            let msg = tp(
+                locale,
+                "downloads.toast.completed",
+                snap.newly_completed as u64,
+                &[],
+            );
             self.toast.show_message(ctx, msg, 2.8);
         }
         if let Some(ref err_dlg) = snap.flash_error_pending {
@@ -292,8 +300,12 @@ impl AsgardApp {
         if let Some(dev) = newly_notifiable {
             self.show_snackbar_with_action(
                 ctx,
-                format!("{} connected", dev.display_title()),
-                Some("Show"),
+                tf(
+                    locale,
+                    "shell.device_connected",
+                    &[("device", dev.display_title())],
+                ),
+                Some(t(locale, "common.show")),
                 SnackAction::ShowConnectedDevice(dev.stable_identity_key()),
             );
         }
@@ -375,7 +387,7 @@ impl AsgardApp {
             SnackAction::RestoreConfig(prev) => {
                 self.config = *prev;
                 sync_theme(ctx, &self.config);
-                let msg = tr(self.config.is_korean(), "Restored", "복원됨");
+                let msg = t(self.config.locale(), "common.restored");
                 self.toast.show_message(ctx, msg, 1.8);
             }
             SnackAction::ShowConnectedDevice(target_key) if !flash_flashing => {

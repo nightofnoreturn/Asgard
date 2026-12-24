@@ -11,6 +11,7 @@ use egui_twoui::feedback::{interaction_factors, paint_state_overlay, recoil_rect
 use egui_twoui::prelude::*;
 
 use crate::format::{format_firmware_tile_title, format_tile_date};
+use crate::i18n::{Locale, t, tf};
 use crate::pages::browse::steps::render_empty_card;
 use crate::shell::AsgardApp;
 use crate::widgets::{RADIUS_SUBSURFACE, pill_tag, status_banner};
@@ -55,6 +56,7 @@ fn installed_build_for_model(connected: &[ConnectedSamsungDevice], model: &str) 
 impl AsgardApp {
     pub(super) fn render_selected_device_grid(&mut self, ui: &mut Ui, data: BuildsViewData<'_>) {
         let p = theme_from_ui(ui).palette;
+        let locale = self.config.locale();
         let connected_match = data
             .connected_devices
             .iter()
@@ -67,6 +69,7 @@ impl AsgardApp {
 
         let (go_back, pick_region) = render_selected_device_header(
             ui,
+            locale,
             data.dev,
             data.region,
             connected_match,
@@ -86,7 +89,7 @@ impl AsgardApp {
 
         ui.add_space(16.0);
         if data.loading {
-            render_builds_loading(ui);
+            render_builds_loading(ui, locale);
             return;
         }
         if let Some(err) = data.error {
@@ -94,15 +97,21 @@ impl AsgardApp {
                 ui,
                 TwoUiIcon::Info,
                 p.functional_red,
-                "Unavailable",
+                t(locale, "common.unavailable"),
                 Some(err),
             );
             ui.add_space(10.0);
             ui.horizontal(|ui| {
-                if ui.add(TwoUiButton::primary("Retry")).clicked() {
+                if ui
+                    .add(TwoUiButton::primary(t(locale, "common.retry")))
+                    .clicked()
+                {
                     self.fetch_builds_for_selection(data.dev, data.region, ui.ctx());
                 }
-                if ui.add(TwoUiButton::outline("Region")).clicked() {
+                if ui
+                    .add(TwoUiButton::outline(t(locale, "common.region")))
+                    .clicked()
+                {
                     self.open_region_picker_for(data.dev.clone(), true);
                 }
             });
@@ -113,12 +122,13 @@ impl AsgardApp {
             return;
         };
         if res.items.is_empty() {
-            render_empty_card(ui, "No builds");
+            render_empty_card(ui, t(locale, "browse.no_builds"));
             return;
         }
 
         let clicked = render_builds_matrix(
             ui,
+            locale,
             &res.items,
             installed_build.as_deref(),
             installed_bit,
@@ -153,23 +163,26 @@ impl AsgardApp {
         if !self.browse.lower_binary_dialog_open {
             return;
         }
-        let body = format!(
-            "The binary version of {} is higher than this firmware. \
-             Installing it will be rejected by the device.\n\n\
-             Are you sure you want to continue?",
-            self.browse.lower_binary_device_name
+        let locale = self.config.locale();
+        let body = tf(
+            locale,
+            "browse.lower_binary.body",
+            &[("device", &self.browse.lower_binary_device_name)],
         );
 
-        if let Some(idx) = TwoUiDialog::new("asgard_lower_binary_dialog", "Lower binary version")
-            .body(&body)
-            .width(400.0)
-            .single_choice_option(
-                &mut self.browse.lower_binary_ack_draft,
-                "I know what I'm doing",
-            )
-            .action(DialogAction::cancel("Cancel"))
-            .action(DialogAction::primary("OK"))
-            .show(ctx, &mut self.browse.lower_binary_dialog_open, |_| {})
+        if let Some(idx) = TwoUiDialog::new(
+            "asgard_lower_binary_dialog",
+            t(locale, "browse.lower_binary.title"),
+        )
+        .body(&body)
+        .width(400.0)
+        .single_choice_option(
+            &mut self.browse.lower_binary_ack_draft,
+            t(locale, "browse.lower_binary.ack"),
+        )
+        .action(DialogAction::cancel(t(locale, "common.cancel")))
+        .action(DialogAction::primary(t(locale, "common.ok")))
+        .show(ctx, &mut self.browse.lower_binary_dialog_open, |_| {})
         {
             if idx == 1 {
                 if self.browse.lower_binary_ack_draft {
@@ -191,6 +204,7 @@ impl AsgardApp {
 
 fn render_selected_device_header(
     ui: &mut Ui,
+    locale: Locale,
     dev: &GalaxyDevice,
     region: &CscItem,
     connected_match: Option<&ConnectedSamsungDevice>,
@@ -207,7 +221,7 @@ fn render_selected_device_header(
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(10.0, 8.0);
                 if ui
-                    .add(TwoUiIconButton::new(TwoUiIcon::Back).tooltip("Back"))
+                    .add(TwoUiIconButton::new(TwoUiIcon::Back).tooltip(t(locale, "common.back")))
                     .clicked()
                 {
                     go_back = true;
@@ -250,7 +264,7 @@ fn render_selected_device_header(
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if ui
                         .add(
-                            TwoUiButton::outline("Region")
+                            TwoUiButton::outline(t(locale, "common.region"))
                                 .enabled(!loading)
                                 .min_size(vec2(78.0, 34.0)),
                         )
@@ -265,14 +279,14 @@ fn render_selected_device_header(
     (go_back, pick_region)
 }
 
-fn render_builds_loading(ui: &mut Ui) {
+fn render_builds_loading(ui: &mut Ui, locale: Locale) {
     let p = theme_from_ui(ui).palette;
     ui.add_space(48.0);
     ui.vertical_centered(|ui| {
         ui.add(TwoUiSpinner::indeterminate(SpinnerSize::Large));
         ui.add_space(12.0);
         ui.label(
-            RichText::new("Loading")
+            RichText::new(t(locale, "common.loading"))
                 .font(font_id(ui, 14.5, TwoUiFontWeight::Medium))
                 .color(p.text_muted),
         );
@@ -281,6 +295,7 @@ fn render_builds_loading(ui: &mut Ui) {
 
 fn render_builds_matrix(
     ui: &mut Ui,
+    locale: Locale,
     items: &[HistoryItem],
     installed_build: Option<&str>,
     installed_bit: Option<u8>,
@@ -308,7 +323,7 @@ fn render_builds_matrix(
                     installed_bit,
                     allow_lower_binary,
                 };
-                if let Some(hit) = render_build_tile(ui, item, &ctx) {
+                if let Some(hit) = render_build_tile(ui, locale, item, &ctx) {
                     clicked = Some(hit);
                 }
             }
@@ -319,6 +334,7 @@ fn render_builds_matrix(
 
 fn render_build_tile(
     ui: &mut Ui,
+    locale: Locale,
     item: &HistoryItem,
     ctx: &TileStyleContext<'_>,
 ) -> Option<ClickedCard> {
@@ -335,9 +351,9 @@ fn render_build_tile(
     let is_locked = is_lower && !ctx.allow_lower_binary;
     let is_latest = ctx.global_idx == 0;
     let type_label = match decoded.as_ref().map(|d| d.update_type) {
-        Some(FirmwareUpdateType::Feature) => "Feature",
-        Some(FirmwareUpdateType::Security) => "Security",
-        _ => "Update",
+        Some(FirmwareUpdateType::Feature) => t(locale, "update_type.feature"),
+        Some(FirmwareUpdateType::Security) => t(locale, "update_type.security"),
+        _ => t(locale, "common.update"),
     };
 
     let mut hit = None;

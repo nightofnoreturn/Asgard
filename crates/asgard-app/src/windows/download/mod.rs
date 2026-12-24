@@ -13,6 +13,7 @@ use egui::{Frame, ViewportBuilder, ViewportCommand, ViewportId};
 use egui_twoui::prelude::*;
 
 use crate::format::{open_folder_in_os, save_downloads_history};
+use crate::i18n::{Locale, t, tf};
 use crate::shell::AsgardApp;
 use crate::state::{ActiveDownloadJob, DownloadJobRecord, FirmwareBinaryInfoState};
 use crate::tasks::{DownloadLaunchParams, spawn_firmware_download};
@@ -198,6 +199,7 @@ impl AsgardApp {
             })
             .unwrap_or_default();
 
+        let locale = self.config.locale();
         for job_id in open_ids {
             let Some(mut job_snap) = self
                 .shared
@@ -207,7 +209,8 @@ impl AsgardApp {
             else {
                 continue;
             };
-            let (action, speed_changed) = show_single_download_viewport(ctx, job_id, &mut job_snap);
+            let (action, speed_changed) =
+                show_single_download_viewport(ctx, locale, job_id, &mut job_snap);
             if speed_changed {
                 let next_bps = job_snap.speed_limit_enabled.then(|| {
                     parse_kbps_to_bps(&job_snap.speed_limit_input, job_snap.speed_limit_mbps)
@@ -332,7 +335,7 @@ impl AsgardApp {
                     j.paused = true;
                     j.bytes_per_sec = 0;
                     for w in &mut j.workers {
-                        w.status = "Disconnected".to_owned();
+                        w.status = t(self.config.locale(), "worker.disconnected").to_owned();
                     }
                 }
             }
@@ -388,11 +391,16 @@ impl AsgardApp {
 
 fn show_single_download_viewport(
     ctx: &egui::Context,
+    locale: Locale,
     job_id: u64,
     job_snap: &mut ActiveDownloadJob,
 ) -> (DlWinAction, bool) {
     let win_title = if job_snap.file_name.trim().is_empty() {
-        format!("{} Download", job_snap.fw_string)
+        tf(
+            locale,
+            "downloads.win.title_fallback",
+            &[("fw", &job_snap.fw_string)],
+        )
     } else {
         job_snap.file_name.clone()
     };
@@ -417,20 +425,25 @@ fn show_single_download_viewport(
             ui.ctx().request_repaint_after(Duration::from_millis(200));
         }
 
+        let dl_tab = t(locale, "downloads.win.tab_download");
         let entries = [
-            DrawerEntry::item(0, "Download", TwoUiIcon::Download),
-            DrawerEntry::item(1, "Limit Speed", TwoUiIcon::Speed),
+            DrawerEntry::item(0, dl_tab, TwoUiIcon::Download),
+            DrawerEntry::item(
+                1,
+                t(locale, "downloads.win.tab_limit_speed"),
+                TwoUiIcon::Speed,
+            ),
         ];
         TwoUiDrawer::new(
             &format!("asgard_dl_drawer_{job_id}"),
-            "Download",
+            dl_tab,
             &entries,
             &mut job_snap.selected_tab,
         )
         .rail_on_wide(true)
         .show(ui, &mut job_snap.drawer_open, None);
 
-        let (header_title, header_sub) = header_for_job(job_snap);
+        let (header_title, header_sub) = header_for_job(job_snap, locale);
         egui::CentralPanel::default()
             .frame(Frame::NONE.fill(p.round_and_bg))
             .show(ui, |ui| {
@@ -444,9 +457,16 @@ fn show_single_download_viewport(
                             |_| {},
                             |body_ui| {
                                 if job_snap.selected_tab == 1 {
-                                    speed_changed |= render_limit_speed_tab(body_ui, job_snap, &p);
+                                    speed_changed |=
+                                        render_limit_speed_tab(body_ui, locale, job_snap, &p);
                                 } else {
-                                    render_download_tab(body_ui, job_snap, &p, &mut body_action);
+                                    render_download_tab(
+                                        body_ui,
+                                        locale,
+                                        job_snap,
+                                        &p,
+                                        &mut body_action,
+                                    );
                                 }
                                 body_ui.add_space(24.0);
                             },
@@ -456,14 +476,22 @@ fn show_single_download_viewport(
                 }
             });
 
-        if let Some(choice) =
-            TwoUiDialog::new(&format!("asgard_dl_del_dlg_{job_id}"), "Delete download?")
-                .width(450.0)
-                .body(&dialog_body)
-                .action(DialogAction::cancel("Cancel"))
-                .action(DialogAction::primary("Remove history"))
-                .action(DialogAction::destructive("Delete file"))
-                .show(ui.ctx(), &mut job_snap.delete_dialog_open, |_| {})
+        if let Some(choice) = TwoUiDialog::new(
+            &format!("asgard_dl_del_dlg_{job_id}"),
+            t(locale, "downloads.win.delete_title"),
+        )
+        .width(450.0)
+        .body(&dialog_body)
+        .action(DialogAction::cancel(t(locale, "common.cancel")))
+        .action(DialogAction::primary(t(
+            locale,
+            "downloads.win.remove_history",
+        )))
+        .action(DialogAction::destructive(t(
+            locale,
+            "downloads.win.delete_file",
+        )))
+        .show(ui.ctx(), &mut job_snap.delete_dialog_open, |_| {})
         {
             match choice {
                 1 => body_action = DlWinAction::RemoveHistory,

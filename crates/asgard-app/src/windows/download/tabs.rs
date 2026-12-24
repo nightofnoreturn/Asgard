@@ -10,6 +10,7 @@ use egui::{
 use egui_twoui::prelude::*;
 
 use crate::format::{format_bytes, format_duration_remaining};
+use crate::i18n::{Locale, job_stage_label, t, worker_status_label};
 use crate::state::ActiveDownloadJob;
 use crate::widgets::progress_bar::render_segmented_progress_bar;
 use crate::widgets::{RADIUS_CAPSULE, key_value_row};
@@ -25,28 +26,25 @@ pub(super) enum DlWinAction {
     DeleteFiles,
 }
 
-pub(super) fn header_for_job(job: &ActiveDownloadJob) -> (&'static str, Option<String>) {
+pub(super) fn header_for_job(
+    job: &ActiveDownloadJob,
+    locale: Locale,
+) -> (&'static str, Option<String>) {
     if job.selected_tab == 1 {
-        return ("Limit Speed", None);
+        return (t(locale, "downloads.win.tab_limit_speed"), None);
     }
     let title = if job.failed_error.is_some() {
-        "Failed"
+        t(locale, "common.failed")
     } else if job.paused {
-        "Paused"
+        t(locale, "common.paused")
     } else {
-        match job.stage {
-            JobStage::Preparing => "Preparing",
-            JobStage::Downloading => "Downloading",
-            JobStage::Verifying => "Verifying",
-            JobStage::Decrypting => "Decrypting",
-            JobStage::Extracting => "Extracting",
-            JobStage::Completed => "Completed",
-        }
+        job_stage_label(job.stage, locale)
     };
     let subtitle = job.is_running().then(|| {
         format_duration_remaining(
             job.total_bytes.saturating_sub(job.current_bytes),
             job.bytes_per_sec,
+            locale,
         )
     });
     (title, subtitle.flatten())
@@ -75,6 +73,7 @@ fn info_row_divider(ui: &mut Ui, color: Color32) {
 
 pub(super) fn render_download_tab(
     ui: &mut Ui,
+    locale: Locale,
     job: &mut ActiveDownloadJob,
     p: &TwoUiPalette,
     action: &mut DlWinAction,
@@ -101,19 +100,20 @@ pub(super) fn render_download_tab(
     };
     let is_running = job.is_running();
     let is_downloading = job.stage == JobStage::Downloading && is_running;
-    render_summary_card(ui, job, frac, is_running, p);
+    render_summary_card(ui, locale, job, frac, is_running, p);
 
     ui.add_space(16.0);
-    render_control_buttons(ui, job, is_downloading, p, action);
+    render_control_buttons(ui, locale, job, is_downloading, p, action);
 
     if job.more_details_open && is_downloading {
         ui.add_space(14.0);
-        render_connection_details(ui, job, is_running, p);
+        render_connection_details(ui, locale, job, is_running, p);
     }
 }
 
 fn render_summary_card(
     ui: &mut Ui,
+    locale: Locale,
     job: &ActiveDownloadJob,
     frac: f32,
     is_running: bool,
@@ -124,7 +124,7 @@ fn render_summary_card(
     } else if job.total_bytes > 0 {
         format_bytes(job.total_bytes)
     } else {
-        "Calculating...".to_owned()
+        t(locale, "common.calculating").to_owned()
     };
     let downloaded_display = if job.is_completed() {
         format!(
@@ -150,8 +150,9 @@ fn render_summary_card(
         format_duration_remaining(
             job.total_bytes.saturating_sub(job.current_bytes),
             job.bytes_per_sec,
+            locale,
         )
-        .unwrap_or_else(|| "Calculating...".to_owned())
+        .unwrap_or_else(|| t(locale, "common.calculating").to_owned())
     } else {
         "—".to_owned()
     };
@@ -159,13 +160,23 @@ fn render_summary_card(
     CardSection::new()
         .inner_margin(Margin::symmetric(0, 6))
         .show(ui, |ui| {
-            key_value_row(ui, "File size", &size_display, false);
+            key_value_row(
+                ui,
+                t(locale, "downloads.win.file_size"),
+                &size_display,
+                false,
+            );
             info_row_divider(ui, p.divider);
-            key_value_row(ui, "Downloaded", &downloaded_display, false);
+            key_value_row(
+                ui,
+                t(locale, "downloads.win.downloaded"),
+                &downloaded_display,
+                false,
+            );
             info_row_divider(ui, p.divider);
-            key_value_row(ui, "Speed", &speed_display, false);
+            key_value_row(ui, t(locale, "downloads.win.speed"), &speed_display, false);
             info_row_divider(ui, p.divider);
-            key_value_row(ui, "Time left", &time_left, false);
+            key_value_row(ui, t(locale, "downloads.win.time_left"), &time_left, false);
 
             if let Some(ref err) = job.failed_error {
                 Frame::NONE
@@ -192,6 +203,7 @@ fn render_summary_card(
 
 fn render_control_buttons(
     ui: &mut Ui,
+    locale: Locale,
     job: &mut ActiveDownloadJob,
     is_downloading: bool,
     p: &TwoUiPalette,
@@ -211,7 +223,7 @@ fn render_control_buttons(
                         .icon_size(17.0)
                         .fill(p.surface_container)
                         .tint(p.text_primary)
-                        .tooltip("Delete"),
+                        .tooltip(t(locale, "common.delete")),
                 )
                 .clicked()
             {
@@ -222,8 +234,9 @@ fn render_control_buttons(
                 .completed_output
                 .clone()
                 .unwrap_or_else(|| job.output_dir.clone());
+            let open_lbl = t(locale, "common.open_folder");
             if ui
-                .add(TwoUiButton::contained_primary("Open folder").min_size(vec2(128.0, 40.0)))
+                .add(TwoUiButton::contained_primary(open_lbl).min_size(vec2(128.0, 40.0)))
                 .clicked()
             {
                 *action = DlWinAction::OpenFolder(target);
@@ -232,11 +245,11 @@ fn render_control_buttons(
             let can_toggle =
                 job.stage == JobStage::Downloading || job.paused || job.failed_error.is_some();
             let label = if job.paused {
-                "Resume"
+                t(locale, "common.resume")
             } else if job.failed_error.is_some() {
-                "Retry"
+                t(locale, "common.retry")
             } else {
-                "Pause"
+                t(locale, "common.pause")
             };
             if ui
                 .add(
@@ -245,7 +258,7 @@ fn render_control_buttons(
                         .icon_size(17.0)
                         .fill(p.surface_container)
                         .tint(p.text_primary)
-                        .tooltip("Cancel"),
+                        .tooltip(t(locale, "common.cancel")),
                 )
                 .clicked()
             {
@@ -270,9 +283,12 @@ fn render_control_buttons(
 
         ui.add_space(18.0);
         let (icon, tip) = if job.more_details_open && is_downloading {
-            (TwoUiIcon::ChevronUp, "Hide details")
+            (TwoUiIcon::ChevronUp, t(locale, "downloads.win.hide_details"))
         } else {
-            (TwoUiIcon::ChevronDown, "More details")
+            (
+                TwoUiIcon::ChevronDown,
+                t(locale, "downloads.win.more_details"),
+            )
         };
         let fill = if is_downloading {
             p.surface_container
@@ -303,6 +319,7 @@ fn render_control_buttons(
 
 fn render_connection_details(
     ui: &mut Ui,
+    locale: Locale,
     job: &ActiveDownloadJob,
     is_running: bool,
     p: &TwoUiPalette,
@@ -310,7 +327,7 @@ fn render_connection_details(
     ui.horizontal(|ui| {
         ui.add_space(12.0);
         ui.label(
-            RichText::new("Connection")
+            RichText::new(t(locale, "downloads.win.connection"))
                 .font(font_id(ui, 13.5, TwoUiFontWeight::Medium))
                 .color(p.text_muted),
         );
@@ -327,7 +344,7 @@ fn render_connection_details(
             let rows = fallback_worker_rows(job, is_running);
             if rows.is_empty() {
                 ui.label(
-                    RichText::new("Waiting...")
+                    RichText::new(t(locale, "common.waiting"))
                         .font(font_id(ui, 13.0, TwoUiFontWeight::Regular))
                         .color(p.text_muted),
                 );
@@ -362,7 +379,7 @@ fn render_connection_details(
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.add(
                             egui::Label::new(
-                                RichText::new(&worker.status)
+                                RichText::new(worker_status_label(&worker.status, locale))
                                     .font(font_id(ui, 13.0, TwoUiFontWeight::Regular))
                                     .color(p.text_muted),
                             )
@@ -403,12 +420,16 @@ fn fallback_worker_rows(job: &ActiveDownloadJob, is_running: bool) -> Vec<Worker
 
 pub(super) fn render_limit_speed_tab(
     ui: &mut Ui,
+    locale: Locale,
     job: &mut ActiveDownloadJob,
     p: &TwoUiPalette,
 ) -> bool {
     let mut changed = false;
     let prev = job.speed_limit_enabled;
-    let _ = ui.add(TwoUiSwitchBar::new(&mut job.speed_limit_enabled).labels("On", "Off"));
+    let _ = ui.add(
+        TwoUiSwitchBar::new(&mut job.speed_limit_enabled)
+            .labels(t(locale, "common.on"), t(locale, "common.off")),
+    );
     if job.speed_limit_enabled != prev {
         changed = true;
     }
@@ -425,13 +446,13 @@ pub(super) fn render_limit_speed_tab(
                         p.text_disabled
                     };
                     ui.label(
-                        RichText::new("Custom limit")
+                        RichText::new(t(locale, "downloads.win.custom_limit"))
                             .font(font_id(ui, 14.5, TwoUiFontWeight::Medium))
                             .color(fg),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.label(
-                            RichText::new("KB/s")
+                            RichText::new(t(locale, "downloads.win.kbps"))
                                 .font(font_id(ui, 13.0, TwoUiFontWeight::Regular))
                                 .color(p.text_muted),
                         );

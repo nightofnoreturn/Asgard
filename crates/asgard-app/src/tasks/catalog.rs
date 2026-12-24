@@ -8,6 +8,7 @@ use asgard_core::{
     fetch_firmware_history, resolve_binary_with_fallback,
 };
 
+use crate::i18n::tp;
 use crate::state::{FirmwareBinaryInfoState, SharedUiState};
 
 /// Request parameters for fetching FUS binary metadata for a firmware build.
@@ -55,7 +56,9 @@ pub fn spawn_sync_galaxy_db(
                     guard.device_catalog_revision = guard.device_catalog_revision.wrapping_add(1);
                     guard.device_db_syncing = false;
                     guard.device_db_error = None;
-                    guard.pending_toast = Some(format!("{count} models"));
+                    let locale = guard.active_locale;
+                    guard.pending_toast =
+                        Some(tp(locale, "browse.count.models", count as u64, &[]));
                 }
             }
             Err(err) => {

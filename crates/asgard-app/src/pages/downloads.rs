@@ -9,6 +9,7 @@ use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
 use crate::format::{format_bytes, format_download_day_header, is_today_ymd};
+use crate::i18n::{Locale, t, tp};
 use crate::shell::AsgardApp;
 use crate::state::{ActiveDownloadJob, DownloadJobRecord};
 use crate::widgets::RADIUS_SURFACE;
@@ -23,6 +24,7 @@ enum DownloadCardAction {
 
 impl AsgardApp {
     pub fn downloads_header_info(&self) -> (String, Option<String>) {
+        let locale = self.config.locale();
         let (today, total) = self
             .shared
             .lock()
@@ -39,23 +41,24 @@ impl AsgardApp {
 
         if today > 0 {
             (
-                format!("{today} firmware downloaded today"),
-                Some(format!("Total {total} firmware")),
+                tp(locale, "downloads.summary.today", today as u64, &[]),
+                Some(tp(locale, "downloads.summary.total", total as u64, &[])),
             )
         } else if total > 0 {
             (
-                "Downloads".to_owned(),
-                Some(format!("Total {total} firmware")),
+                t(locale, "nav.downloads").to_owned(),
+                Some(tp(locale, "downloads.summary.total", total as u64, &[])),
             )
         } else {
-            ("Downloads".to_owned(), None)
+            (t(locale, "nav.downloads").to_owned(), None)
         }
     }
 
     pub fn render_downloads_page(&mut self, ui: &mut Ui) {
         let p = theme_from_ui(ui).palette;
+        let locale = self.config.locale();
         if self.downloads_search_open {
-            self.render_downloads_search_bar(ui, &p);
+            self.render_downloads_search_bar(ui, &p, locale);
             ui.add_space(12.0);
         }
 
@@ -64,10 +67,10 @@ impl AsgardApp {
         let mut action = None;
 
         if !active_cards.is_empty() {
-            section_caption(ui, "Downloading", p.text_muted);
+            section_caption(ui, t(locale, "stage.job.downloading"), p.text_muted);
             ui.add_space(6.0);
             for job in &active_cards {
-                if let Some(next) = render_active_download_card(ui, job) {
+                if let Some(next) = render_active_download_card(ui, locale, job) {
                     action = Some(next);
                 }
                 ui.add_space(10.0);
@@ -77,7 +80,7 @@ impl AsgardApp {
 
         if !completed_items.is_empty() {
             for (ymd, recs) in group_by_day(completed_items) {
-                section_caption(ui, &format_download_day_header(ymd), p.text_muted);
+                section_caption(ui, &format_download_day_header(ymd, locale), p.text_muted);
                 ui.add_space(6.0);
                 CardSection::new()
                     .inner_margin(Margin::symmetric(0, 4))
@@ -104,9 +107,9 @@ impl AsgardApp {
             ui.add_space(48.0);
             ui.vertical_centered(|ui| {
                 let text = if query.is_empty() {
-                    "No download yet"
+                    t(locale, "downloads.empty")
                 } else {
-                    "No results"
+                    t(locale, "common.no_results")
                 };
                 ui.label(
                     RichText::new(text)
@@ -121,7 +124,7 @@ impl AsgardApp {
         }
     }
 
-    fn render_downloads_search_bar(&mut self, ui: &mut Ui, p: &TwoUiPalette) {
+    fn render_downloads_search_bar(&mut self, ui: &mut Ui, p: &TwoUiPalette, locale: Locale) {
         Frame::NONE
             .fill(p.surface)
             .corner_radius(CornerRadius::same(dimens::SEARCH_PLATE_RADIUS))
@@ -140,7 +143,7 @@ impl AsgardApp {
                             .font(font_id(ui, 14.5, TwoUiFontWeight::Regular))
                             .text_color(p.text_primary)
                             .hint_text(
-                                RichText::new("Search downloads by firmware, model, or CSC...")
+                                RichText::new(t(locale, "downloads.search_hint"))
                                     .font(font_id(ui, 14.0, TwoUiFontWeight::Regular))
                                     .color(p.text_muted),
                             ),
@@ -152,7 +155,7 @@ impl AsgardApp {
                                     .size(28.0)
                                     .icon_size(13.0)
                                     .tint(p.text_muted)
-                                    .tooltip("Clear or close search"),
+                                    .tooltip(t(locale, "downloads.clear_search")),
                             )
                             .clicked()
                         {
@@ -264,7 +267,11 @@ fn section_caption(ui: &mut Ui, label: &str, color: Color32) {
     });
 }
 
-fn render_active_download_card(ui: &mut Ui, job: &ActiveDownloadJob) -> Option<DownloadCardAction> {
+fn render_active_download_card(
+    ui: &mut Ui,
+    locale: Locale,
+    job: &ActiveDownloadJob,
+) -> Option<DownloadCardAction> {
     let p = theme_from_ui(ui).palette;
     let mut action = None;
     let title = if job.file_name.trim().is_empty() {
@@ -317,9 +324,9 @@ fn render_active_download_card(ui: &mut Ui, job: &ActiveDownloadJob) -> Option<D
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             let right = if job.paused {
-                                "Paused".to_owned()
+                                t(locale, "common.paused").to_owned()
                             } else if job.failed_error.is_some() {
-                                "Failed".to_owned()
+                                t(locale, "common.failed").to_owned()
                             } else {
                                 format!("{:.0}%", frac * 100.0)
                             };
@@ -345,7 +352,7 @@ fn render_active_download_card(ui: &mut Ui, job: &ActiveDownloadJob) -> Option<D
                 action = Some(DownloadCardAction::OpenJobWindow(job.id));
             }
 
-            if let Some(btn_act) = render_active_card_actions(ui, job, &p) {
+            if let Some(btn_act) = render_active_card_actions(ui, locale, job, &p) {
                 action = Some(btn_act);
             }
         });
@@ -355,16 +362,17 @@ fn render_active_download_card(ui: &mut Ui, job: &ActiveDownloadJob) -> Option<D
 
 fn render_active_card_actions(
     ui: &mut Ui,
+    locale: Locale,
     job: &ActiveDownloadJob,
     p: &TwoUiPalette,
 ) -> Option<DownloadCardAction> {
     let can_toggle = job.stage == JobStage::Downloading || job.paused || job.failed_error.is_some();
     let right_label = if job.paused {
-        "Resume"
+        t(locale, "common.resume")
     } else if job.failed_error.is_some() {
-        "Retry"
+        t(locale, "common.retry")
     } else {
-        "Pause"
+        t(locale, "common.pause")
     };
     let (bar_rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::hover());
     let mid_x = bar_rect.center().x;
@@ -389,7 +397,7 @@ fn render_active_card_actions(
     ui.painter().text(
         left_rect.center(),
         Align2::CENTER_CENTER,
-        "Cancel",
+        t(locale, "common.cancel"),
         font_id(ui, 14.5, TwoUiFontWeight::SemiBold),
         p.text_primary,
     );
