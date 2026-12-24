@@ -1,15 +1,19 @@
 //! Persistent application configuration, navigation enums, and shared UI state.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 use asgard_core::{
-    BinaryFileInfo, ChangelogLang, ConnectedSamsungDevice, DeviceCatalog, DownloadHandle,
-    GalaxyCategory, GalaxyDevice, GalaxyTabSubCategory, HistoryResult, JobStage, SegmentProgress,
-    WorkerProgress,
+    AdbMdnsService, BinaryFileInfo, ChangelogLang, ConnectedSamsungDevice, DeviceCatalog,
+    DownloadHandle, DownloadModeSnapshot, FlashFailureReport, FlashSlotKind, FlashStage,
+    GalaxyCategory, GalaxyDevice, GalaxyTabSubCategory, HistoryItem, HistoryResult, JobStage,
+    SegmentProgress, WorkerProgress,
 };
 use egui_twoui::prelude::TwoUiIcon;
 use serde::{Deserialize, Serialize};
+
+/// Base drawer entry ID reserved for dynamically connected devices.
+pub const CONNECTED_DEVICE_PAGE_BASE: usize = 100;
 
 /// Top-level pages routed from the navigation drawer with contiguous IDs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -271,10 +275,117 @@ impl ActiveDownloadJob {
     }
 }
 
+/// Action attached to a dismissible snackbar prompt.
+#[derive(Debug, Clone)]
+pub enum SnackAction {
+    ShowConnectedDevice(String),
+}
+
+/// Active wireless ADB pairing mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PairAttemptMode {
+    #[default]
+    None,
+    Qr,
+    Otp,
+}
+
+/// Shared state tracking mDNS discovery and active wireless pairing attempts.
+#[derive(Debug, Clone, Default)]
+pub struct WirelessPairState {
+    pub mdns_scanning: bool,
+    pub mdns_services: Vec<AdbMdnsService>,
+    pub pairing: bool,
+    pub active_mode: PairAttemptMode,
+    pub qr_paired: bool,
+    pub pair_gen: u64,
+}
+
+/// Per-device update lookup result and cached firmware history.
+#[derive(Debug, Clone, Default)]
+pub struct DeviceUpdateState {
+    pub loading: bool,
+    pub checked: bool,
+    pub update_available: bool,
+    pub latest_build: Option<String>,
+    pub latest_item: Option<HistoryItem>,
+    pub region_used: Option<String>,
+    pub history: Option<HistoryResult>,
+    pub error: Option<String>,
+}
+
+/// Async decode state for an official device render PNG.
+#[derive(Debug, Clone)]
+pub enum DeviceRenderState {
+    Loading,
+    Ready { width: u32, height: u32, rgba: Vec<u8> },
+    Uploaded,
+    Unavailable,
+}
+
+/// Completed per-slot MD5 verification payload delivered back to the UI thread.
+pub type PendingMd5Result = (FlashSlotKind, PathBuf, std::result::Result<(), String>);
+
+/// Modal dialog payload describing a firmware flashing failure.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FlashErrorDialogState {
+    pub title: String,
+    pub body: String,
+}
+
+impl FlashErrorDialogState {
+    pub fn from_plain(msg: String) -> Self {
+        Self {
+            title: "Flash failed".to_owned(),
+            body: msg,
+        }
+    }
+}
+
+impl From<FlashFailureReport> for FlashErrorDialogState {
+    fn from(r: FlashFailureReport) -> Self {
+        Self {
+            title: r.title,
+            body: r.dialog_body(),
+        }
+    }
+}
+
+/// Shared state for Download Mode probing, MD5 checks, and active flashing.
+#[derive(Debug, Clone, Default)]
+pub struct FlashUiState {
+    pub session_gen: u64,
+    pub probing: bool,
+    pub device_connected: bool,
+    pub device_info: Option<DownloadModeSnapshot>,
+    pub rebooting_to_dl: bool,
+    pub verifying_md5_slots: HashSet<FlashSlotKind>,
+    pub verified_md5_paths: HashSet<PathBuf>,
+    pub pending_md5_results: Vec<PendingMd5Result>,
+    pub flashing: bool,
+    pub stage: FlashStage,
+    pub active_log_line: Option<String>,
+    pub current_bytes: u64,
+    pub total_bytes: u64,
+    pub logs: Vec<String>,
+    pub pending_error_dialog: Option<FlashErrorDialogState>,
+    pub pending_complete_dialog: Option<String>,
+}
+
+impl FlashUiState {
+    pub fn is_verifying_md5(&self) -> bool {
+        !self.verifying_md5_slots.is_empty()
+    }
+}
+
 /// Thread-safe UI state shared between background Tokio tasks and the render loop.
 #[derive(Debug, Default)]
 pub struct SharedUiState {
+    pub usb_scanning: bool,
     pub connected_devices: Vec<ConnectedSamsungDevice>,
+    pub device_renders: HashMap<String, DeviceRenderState>,
+    pub device_updates: HashMap<String, DeviceUpdateState>,
+    pub wireless_pair: WirelessPairState,
     pub device_db_syncing: bool,
     pub device_db_error: Option<String>,
     pub device_catalog: DeviceCatalog,
@@ -287,7 +398,14 @@ pub struct SharedUiState {
     pub active_downloads: Vec<ActiveDownloadJob>,
     pub completed_downloads: Vec<DownloadJobRecord>,
     pub newly_completed_count: usize,
+    pub flash: FlashUiState,
     pub pending_toast: Option<String>,
+}
+
+impl SharedUiState {
+    pub fn is_busy(&self) -> bool {
+        self.my_device_builds_loading || self.flash.flashing || self.flash.is_verifying_md5()
+    }
 }
 
 #[cfg(test)]

@@ -250,7 +250,7 @@ impl AsgardApp {
         spawn_sync_galaxy_db(&self.rt, self.shared.clone(), ctx.clone(), force_rebuild);
     }
 
-    pub(super) fn fetch_builds_for_selection(
+    pub(crate) fn fetch_builds_for_selection(
         &self,
         dev: &GalaxyDevice,
         region: &CscItem,

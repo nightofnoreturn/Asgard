@@ -8,6 +8,7 @@ use egui_twoui::tokens::dimens;
 
 pub const RADIUS_SURFACE: u8 = dimens::ROUNDED_CORNER_RADIUS;
 pub const RADIUS_SUBSURFACE: u8 = dimens::DRAWER_CORNER_RADIUS;
+pub const RADIUS_CONTROL: u8 = 16;
 pub const RADIUS_CAPSULE: u8 = dimens::CAPSULE_CORNER_RADIUS;
 
 /// Renders a tinted rounded status or notice banner with an icon and optional subtitle.

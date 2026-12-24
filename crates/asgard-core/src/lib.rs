@@ -24,7 +24,8 @@ pub use crypto::extract_encrypted_to_folder;
 pub use device::{
     AdbMdnsService, AdbTransport, BatteryStatus, ConnectedSamsungDevice, DeviceConnectionMode,
     DownloadModeSnapshot, adb_pair_and_connect_wireless, adb_reboot_download,
-    generate_adb_qr_session, list_adb_mdns_services, scan_connected_samsung_devices,
+    extract_serial_from_mdns_instance, generate_adb_qr_session, list_adb_mdns_services,
+    scan_connected_samsung_devices,
 };
 pub use download::{
     DownloadHandle, DownloadOptions, DownloadOutcome, DownloadTarget, JobStage, ProgressSnapshot,
@@ -48,5 +49,6 @@ pub use meta::{
 };
 pub use renders::{
     clear_render_index_cache, default_render_cache_dir, fetch_or_load_device_render_png,
+    render_cache_key,
 };
 pub use updater::{AppUpdateInfo, check_app_update};
