@@ -78,7 +78,7 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 - [x] Local Python guards pass (`check_modularity.py`, `check_floor.py`).
 - [x] Initial commit created and pushed to `https://github.com/nightofnoreturn/Asgard.git` with `Cargo.lock` committed.
 - [x] GitHub Actions CI green on both `windows-latest` and `ubuntu-latest` confirming `egui 0.38`, `TwoUI-Crate`, and `samloader-odin v3.0.1` resolve and compile cleanly.
-- [ ] Review CI output with user before starting Phase 1.
+- [x] Review CI output with user before starting Phase 1.
 
 ---
 
@@ -88,12 +88,12 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Create `meta.rs` (app name, version, repo/release URLs, storage/state/cache filenames), `error.rs` (base `AsgardError` and `Result` without upward imports from `flash` or `catalog` cycles), `device/types.rs` (shared device connection, battery, transport, and download-mode snapshot structs), `catalog/mod.rs` (shared binary info types), and wire them in `crates/asgard-core/src/lib.rs`.
 
 **Acceptance criteria:**
-- [ ] Zero references to legacy names or URLs outside `meta.rs`.
-- [ ] Shared types break the old `adb <-> wpd` and `error <-> odin` cycles completely.
-- [ ] Unit tests cover key helper methods (e.g., battery status parsing, transport inference, device identity key).
+- [x] Zero references to legacy names or URLs outside `meta.rs`.
+- [x] Shared types break the old `adb <-> wpd` and `error <-> odin` cycles completely.
+- [x] Unit tests cover key helper methods (e.g., battery status parsing, transport inference, device identity key).
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
 - [ ] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass.
 
 **Dependencies:** Checkpoint 0
@@ -111,12 +111,12 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Copy essential reference assets (`auth_param.dat`, `cscs.csv`, `tacs.csv`) from `../crates/bloom-core/assets/` into `crates/asgard-core/assets/` and implement clean, tested `catalog/csc.rs` and `catalog/tac.rs` lookup modules.
 
 **Acceptance criteria:**
-- [ ] Asset files match reference bytes cleanly and are embedded via `include_bytes!` / `include_str!`.
-- [ ] `CscDb` and `ImeiDb` provide lookup, search, and deterministic TAC-based IMEI generation matching UI needs without dead helpers.
-- [ ] Unit tests verify CSC search/country resolution and TAC/IMEI checksum generation.
+- [x] Asset files match reference bytes cleanly and are embedded via `include_bytes!` / `include_str!`.
+- [x] `CscDb` and `ImeiDb` provide lookup, search, and deterministic TAC-based IMEI generation matching UI needs without dead helpers.
+- [x] Unit tests verify CSC search/country resolution and TAC/IMEI checksum generation.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
 - [ ] CI check: `cargo test --workspace` passes.
 
 **Dependencies:** Task 4
