@@ -261,13 +261,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Decompose the old 1,437-LOC `downloader.rs` into focused submodules: `download/planner.rs` (dynamic segment splitting/claiming), `download/throttle.rs` (token-bucket speed limiter), `download/disk.rs` (isolated Win32 free-space/filesystem/sparse FFI + cross-platform fallback), and `download/state.rs` (types, `DownloadHandle`, atomic `.asgard-state.json` persistence, filename derivation).
 
 **Acceptance criteria:**
-- [ ] Resume state filename comes from `meta.rs` (`.asgard-state.json` / `.asgard-state.tmp`).
-- [ ] Each file stays `<= 350`–`500` prod LOC with zero `#[allow(...)]`.
-- [ ] Unit tests cover segment planning, rate-limiter calculations, state atomic roundtrip, and filename derivation.
+- [x] Resume state filename comes from `meta.rs` (`.asgard-state.json` / `.asgard-state.tmp`).
+- [x] Each file stays `<= 350`–`500` prod LOC with zero `#[allow(...)]`.
+- [x] Unit tests cover segment planning, rate-limiter calculations, state atomic roundtrip, and filename derivation.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` passes on Windows and Linux.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo test --workspace` passes on Windows and Linux.
 
 **Dependencies:** Checkpoint 2
 
@@ -283,13 +283,13 @@ Every task keeps edits small (`<= 5` files where practical, split immediately if
 **Description:** Implement `download/worker.rs` (dynamic HTTP range workers, chunk timeouts, retry backoff, mid-download `401` auth refresh, single-pass CRC32+MD5 verification, decryption/extraction handoff, progress snapshot pumping), `download/mod.rs`, and wire required exports in `lib.rs`.
 
 **Acceptance criteria:**
-- [ ] Partial files are never deleted on transient network errors or pauses.
-- [ ] Single-pass CRC32+MD5 verification and pause/cancel responsiveness preserved cleanly.
-- [ ] File modularity limits pass with zero oversized functions.
+- [x] Partial files are never deleted on transient network errors or pauses.
+- [x] Single-pass CRC32+MD5 verification and pause/cancel responsiveness preserved cleanly.
+- [x] File modularity limits pass with zero oversized functions.
 
 **Verification:**
-- [ ] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
-- [ ] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass.
+- [x] Local check: `python scripts/check_modularity.py` and `python scripts/check_floor.py` pass.
+- [x] CI check: `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings` pass.
 
 **Dependencies:** Task 11
 
