@@ -301,7 +301,10 @@ mod tests {
         let enc = PathBuf::from("fw.zip.enc4");
         let state = state_path_for(&enc);
         let tmp = state_tmp_path_for(&state);
-        assert_eq!(state, PathBuf::from(format!("fw.zip.enc4{STATE_FILE_SUFFIX}")));
+        assert_eq!(
+            state,
+            PathBuf::from(format!("fw.zip.enc4{STATE_FILE_SUFFIX}"))
+        );
         assert_eq!(tmp, PathBuf::from(format!("fw.zip.enc4{STATE_TMP_SUFFIX}")));
     }
 
@@ -348,7 +351,9 @@ mod tests {
             stage: JobStage::Downloading,
             segments: segs,
         };
-        write_state_atomic(&state_path, &state).await.expect("write");
+        write_state_atomic(&state_path, &state)
+            .await
+            .expect("write");
 
         let params = ResumeInitParams {
             enc_path: &enc_path,

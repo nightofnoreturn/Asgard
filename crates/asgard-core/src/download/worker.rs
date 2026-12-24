@@ -15,7 +15,9 @@ use tokio::sync::{Mutex, RwLock};
 use crate::download::planner::{
     ClaimResult, DEFAULT_MIN_SPLIT, SegmentAssignment, SegmentPlanner, SegmentProgress,
 };
-use crate::download::state::{DownloadStateFile, DownloadTarget, WorkerProgress, write_state_atomic};
+use crate::download::state::{
+    DownloadStateFile, DownloadTarget, WorkerProgress, write_state_atomic,
+};
 use crate::download::throttle::{DownloadHandle, TokenBucket, retry_backoff};
 use crate::error::{AsgardError, Result};
 use crate::fus::{FusClient, PreparedDownload};
@@ -136,8 +138,8 @@ fn build_worker_http_client() -> Result<Client> {
 pub(crate) async fn run_dynamic_worker(shared: Arc<SharedState>, worker_id: u32) -> Result<()> {
     let wid = worker_id as usize;
     shared.set_worker_status(wid, "Connecting...");
-    let client =
-        build_worker_http_client().inspect_err(|_| shared.set_worker_status(wid, "Disconnected"))?;
+    let client = build_worker_http_client()
+        .inspect_err(|_| shared.set_worker_status(wid, "Disconnected"))?;
     let mut file = tokio::fs::OpenOptions::new()
         .write(true)
         .open(&shared.part_path)
@@ -158,7 +160,10 @@ pub(crate) async fn run_dynamic_worker(shared: Arc<SharedState>, worker_id: u32)
                 return Ok(());
             }
             shared.set_worker_status(wid, "Waiting...");
-            shared.handle.sleep_interruptible(Duration::from_millis(250)).await;
+            shared
+                .handle
+                .sleep_interruptible(Duration::from_millis(250))
+                .await;
             continue;
         };
         let (resp, active_assign) =
@@ -345,11 +350,12 @@ async fn stream_segment_to_disk(
             continue;
         }
 
-        let claim = shared
-            .planner
-            .lock()
-            .await
-            .claim(worker_id, offset, chunk.len() as u64, Instant::now());
+        let claim = shared.planner.lock().await.claim(
+            worker_id,
+            offset,
+            chunk.len() as u64,
+            Instant::now(),
+        );
         match claim {
             ClaimResult::Granted(granted) => {
                 if !marked_receiving {
@@ -364,7 +370,9 @@ async fn stream_segment_to_disk(
                     .lock()
                     .await
                     .commit(worker_id, offset, granted);
-                shared.downloaded_bytes.fetch_add(granted, Ordering::Relaxed);
+                shared
+                    .downloaded_bytes
+                    .fetch_add(granted, Ordering::Relaxed);
                 if let Some(slot) = shared.worker_downloaded.get(wid) {
                     slot.fetch_add(granted, Ordering::Relaxed);
                 }

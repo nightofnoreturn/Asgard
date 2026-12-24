@@ -446,7 +446,13 @@ mod tests {
         let rescue = planner
             .assign(2, t0 + Duration::from_secs(18))
             .expect("preempt stalled stream");
-        assert_eq!(rescue, SegmentAssignment { from: 4096, to: total });
+        assert_eq!(
+            rescue,
+            SegmentAssignment {
+                from: 4096,
+                to: total
+            }
+        );
         assert_eq!(
             planner.claim(1, 4096, 4096, t0 + Duration::from_secs(18)),
             ClaimResult::Lost
