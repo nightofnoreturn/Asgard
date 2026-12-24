@@ -1,0 +1,35 @@
+[workspace]
+members = [
+    "crates/asgard-core",
+    "crates/asgard-app",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/nightofnoreturn/Asgard"
+
+[workspace.dependencies]
+aes = "0.9"
+base64 = "0.23"
+crc32fast = "1.5"
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "persistence", "wayland", "x11"] }
+egui = "0.38"
+egui-twoui = { git = "https://github.com/nightofnoreturn/TwoUI-Crate", branch = "main", default-features = false, features = ["icons", "widgets", "layouts", "qrcode", "font", "blur"] }
+futures-util = "0.3"
+hex = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+md-5 = "0.11"
+rayon = "1.12"
+reqwest = { version = "0.13", default-features = false, features = ["stream"] }
+rfd = "0.18"
+roxmltree = "0.21"
+samloader-odin = { git = "https://github.com/topjohnwu/samloader-rs", rev = "56156d189c5451418bb18b6d646ca0ef6fa4b24d", default-features = false, features = ["nusb", "serialport"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tempfile = "3"
+thiserror = "2.0"
+tokio = { version = "1", features = ["full"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }

@@ -1,0 +1,22 @@
+[package]
+name = "asgard-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Native Windows and Linux desktop GUI for Asgard."
+
+[[bin]]
+name = "asgard-app"
+path = "src/main.rs"
+
+[dependencies]
+asgard-core = { path = "../asgard-core" }
+eframe.workspace = true
+egui.workspace = true
+egui-twoui.workspace = true
+image.workspace = true
+rfd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

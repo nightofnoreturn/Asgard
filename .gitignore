@@ -1,0 +1,22 @@
+# Rust / Cargo build outputs
+/target/
+**/*.rs.bk
+
+# Note: Cargo.lock is intentionally tracked for reproducible application builds.
+
+# IDE & OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Downloaded / temporary firmware and package artifacts
+*.enc2
+*.enc4
+*.asgard-state.json
+*.asgard-state.tmp
+*.zip
+*.tar
+*.md5
