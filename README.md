@@ -1,20 +1,18 @@
 # Asgard
 
-Cross-platform desktop firmware utility for Samsung Galaxy devices, built in Rust with `egui` and `eframe`.
+Just combining zacharee's, topjohnwu's samloader-rs, some UI portings from tribalfs's, and my additional features to bring you new, seamless Galaxy flashing experience. XD 
 
 > Asgard is an independent open-source project licensed under the MIT License and is not affiliated with, endorsed by, or sponsored by Samsung Electronics Co., Ltd.
 
 ## Features
 
-- **Browse & Firmware Discovery:** Cached Galaxy device catalog organized by category, lineup, model, and variant; CSC region search; official device render caching; firmware history with decoded build metadata and localized changelogs (English / Korean).
-- **Resumable Downloader & Parallel Decrypter:** Segmented multi-connection HTTP range downloads with token-bucket speed limiting, atomic resume state (`.asgard-state.json`), single-pass CRC32/MD5 verification, parallel AES decryption (`.enc4` / `.enc2`), optional ZIP extraction, and dedicated per-job Download Manager windows.
-- **Device Bridge & Wireless Pairing:** USB/Wi-Fi ADB detection (`:5037`) with Windows WPD/MTP fallback, physical device deduplication, software/battery/storage/security telemetry, and wireless mDNS + QR or 6-digit pairing code setup.
-- **Safe Firmware Flasher:** Download Mode flashing powered by `samloader-odin`, `BL`/`AP`/`CP`/`CSC`/`HOME_CSC` slot scanning, preflight safety checks, per-slot MD5 verification, persisted `.ini` advanced options, wake locks during active writes, structured error recovery dialogs, and explicit confirmation prompts before data-wiping operations.
-- **Adaptive UI & Updates:** Light (`#0072DE`) and Dark (`#3E91FF`) adaptive accents with system theme tracking, English/Korean localization, CJK font fallback, crash reporting, About & Open Source Licenses views, and GitHub release update checking.
+- **Firmware Download:** Get your Galaxy's firmware with such ease (no file hosted, everything through Samsung's server).
+- **Parallel Decrypter and Sequential Download:** Written in Rust, your download will complete faster. Say good bye to corrupted files! (since they got their checksum checked)
+- **Device Manager (almost):** You can connect your Galaxy into this app with ADB! If you connect it, you can check your firmware version, battery health, and much more. (I planned to add more but I need idea, lol)
+- **Guided Firmware Flasher:** Scared with technician's tool? Rest assured. Asgard's flasher is powered by topjohnwu's samloader-rs and friendly designed for everyone, even for first-timer or experts.
+- **Familiar UI:** Asgard's UI is adapting One UI Design System from tribalfs's One UI and SESL9 components.
 
 ## Architecture
-
-The workspace is split into two crates with strict downward dependency boundaries:
 
 ```text
 Asgard/
