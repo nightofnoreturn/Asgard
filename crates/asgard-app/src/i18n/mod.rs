@@ -90,7 +90,7 @@ impl Catalog {
         }
     }
 
-    fn lookup<'a>(&'static self, locale: Locale, key: &'a str) -> Option<&'static str> {
+    fn lookup(&'static self, locale: Locale, key: &str) -> Option<&'static str> {
         self.map(locale)
             .get(key)
             .or_else(|| self.en.get(key))
@@ -104,7 +104,7 @@ fn catalog() -> &'static Catalog {
 }
 
 /// Resolves a static UI string for `locale`, falling back to English and then `key`.
-pub fn t<'a>(locale: Locale, key: &'a str) -> &'a str {
+pub fn t(locale: Locale, key: &str) -> &str {
     catalog().lookup(locale, key).unwrap_or(key)
 }
 
