@@ -208,8 +208,10 @@ pub fn paint_onboarding_window_bar(ui: &mut Ui) {
         ui.ctx().content_rect().min,
         vec2(ui.ctx().content_rect().width(), 48.0),
     );
-    let drag_rect =
-        Rect::from_min_max(bar_rect.min, pos2(bar_rect.right() - 128.0, bar_rect.bottom()));
+    let drag_rect = Rect::from_min_max(
+        bar_rect.min,
+        pos2(bar_rect.right() - 128.0, bar_rect.bottom()),
+    );
     let drag_resp = ui.interact(
         drag_rect,
         Id::unique("asgard_onb_win_drag"),
@@ -219,9 +221,7 @@ pub fn paint_onboarding_window_bar(ui: &mut Ui) {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
     }
     if drag_resp.double_clicked() {
-        let is_max = ui
-            .ctx()
-            .input(|i| i.viewport().maximized.unwrap_or(false));
+        let is_max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
         ui.ctx()
             .send_viewport_cmd(egui::ViewportCommand::Maximized(!is_max));
     }
@@ -246,9 +246,7 @@ pub fn paint_onboarding_window_bar(ui: &mut Ui) {
         ui.ctx()
             .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
     });
-    let is_max = ui
-        .ctx()
-        .input(|i| i.viewport().maximized.unwrap_or(false));
+    let is_max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
     paint_win_btn(&mut ctrl_ui, false, &p, |pt, c, fg| {
         let s = Stroke::new(1.35, fg);
         if is_max {

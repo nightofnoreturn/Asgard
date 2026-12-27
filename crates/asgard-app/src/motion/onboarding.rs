@@ -161,7 +161,8 @@ impl OnboardingAmbientController {
                 } else {
                     self.in_intro_phase = true;
                     self.welcome_elapsed_s = 0.0;
-                    self.player.set_clip(load_clip(welcome_intro_clip(dark_mode)));
+                    self.player
+                        .set_clip(load_clip(welcome_intro_clip(dark_mode)));
                     self.player.restart();
                 }
             }

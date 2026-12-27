@@ -54,10 +54,7 @@ impl AsgardApp {
             title_pos.y + title_galley.size().y + 6.0,
         );
         let title_block = Rect::from_min_max(
-            pos2(
-                title_pos.x.min(ver_pos.x),
-                title_pos.y,
-            ),
+            pos2(title_pos.x.min(ver_pos.x), title_pos.y),
             pos2(
                 (title_pos.x + title_galley.size().x).max(ver_pos.x + ver_galley.size().x),
                 ver_pos.y + ver_galley.size().y,

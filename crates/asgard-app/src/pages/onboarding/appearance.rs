@@ -19,12 +19,7 @@ enum ThemeChoice {
     System,
 }
 
-fn paint_mini_ui_half(
-    ui: &Ui,
-    rect: Rect,
-    is_dark: bool,
-    clip_pts: Option<&[egui::Pos2]>,
-) {
+fn paint_mini_ui_half(ui: &Ui, rect: Rect, is_dark: bool, clip_pts: Option<&[egui::Pos2]>) {
     let bg = if is_dark {
         Color32::from_rgb(0x0E, 0x0F, 0x14)
     } else {
@@ -47,11 +42,7 @@ fn paint_mini_ui_half(
         painter.rect_filled(rect, CornerRadius::same(16), bg);
     }
     let orb_col = accent.gamma_multiply(if is_dark { 0.30 } else { 0.22 });
-    painter.circle_filled(
-        pos2(rect.right() - 18.0, rect.top() + 18.0),
-        34.0,
-        orb_col,
-    );
+    painter.circle_filled(pos2(rect.right() - 18.0, rect.top() + 18.0), 34.0, orb_col);
     let side = Rect::from_min_max(
         pos2(rect.left() + 10.0, rect.top() + 12.0),
         pos2(rect.left() + 42.0, rect.bottom() - 12.0),
@@ -68,7 +59,11 @@ fn paint_mini_ui_half(
         painter.rect_filled(side, CornerRadius::same(8), card);
         painter.rect_filled(top_card, CornerRadius::same(8), card);
         painter.rect_filled(bot_card, CornerRadius::same(8), card);
-        painter.circle_filled(pos2(top_card.left() + 14.0, top_card.center().y), 5.0, accent);
+        painter.circle_filled(
+            pos2(top_card.left() + 14.0, top_card.center().y),
+            5.0,
+            accent,
+        );
     }
 }
 
@@ -119,8 +114,7 @@ fn render_theme_card(
             }
         }
         if resp.hovered() && !selected {
-            ui.painter()
-                .rect_filled(preview_rect, r, p.hover_overlay);
+            ui.painter().rect_filled(preview_rect, r, p.hover_overlay);
         }
         let stroke = if selected {
             Stroke::new(2.2, p.primary)
@@ -131,7 +125,11 @@ fn render_theme_card(
             .rect_stroke(preview_rect, r, stroke, StrokeKind::Inside);
 
         let badge_col = if selected { p.primary } else { p.text_muted };
-        let fg = if selected { p.text_primary } else { p.text_secondary };
+        let fg = if selected {
+            p.text_primary
+        } else {
+            p.text_secondary
+        };
         let g = ui.painter().layout_no_wrap(
             label.to_owned(),
             font_id(ui, 14.5, TwoUiFontWeight::SemiBold),
@@ -140,7 +138,8 @@ fn render_theme_card(
         let y_lbl = slot.bottom() - 22.0;
         let dot_x = slot.center().x - g.size().x * 0.5 - 10.0;
         if selected {
-            ui.painter().circle_filled(pos2(dot_x, y_lbl + 8.0), 4.0, badge_col);
+            ui.painter()
+                .circle_filled(pos2(dot_x, y_lbl + 8.0), 4.0, badge_col);
         }
         let text_x = slot.center().x - g.size().x * 0.5 + if selected { 4.0 } else { 0.0 };
         ui.painter().galley(pos2(text_x, y_lbl), g, fg);

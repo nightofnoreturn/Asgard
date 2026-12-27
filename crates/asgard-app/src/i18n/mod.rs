@@ -310,6 +310,9 @@ mod tests {
     #[test]
     fn system_lang_detect_returns_valid_locale() {
         let idx = detect_system_lang_idx();
-        assert!(matches!(Locale::from_lang_idx(idx), Locale::En | Locale::Ko));
+        assert!(matches!(
+            Locale::from_lang_idx(idx),
+            Locale::En | Locale::Ko
+        ));
     }
 }
