@@ -23,6 +23,7 @@ use crate::state::{
 };
 use crate::tasks::{spawn_scan_adb_devices, spawn_sync_galaxy_db};
 use crate::theme::{resolve_initial_mode, sync_system_mode_if_needed, sync_theme};
+use crate::widgets::paint_scaffold_edge_fades;
 use sync::{
     FrameSharedSnap, build_drawer_entries, init_shared_state, paint_flash_lock_veils,
     take_frame_snapshot,
@@ -158,6 +159,9 @@ impl AsgardApp {
         let mut open_flash_help = false;
 
         let locale = self.config.locale();
+        let scaffold_rect = ui.available_rect_before_wrap();
+        let fade_bg = theme_from_ui(ui).palette.round_and_bg;
+        let mut hidden_below = 0.0_f32;
         let resp = TwoUiScaffold::new("asgard_scaffold", title)
             .subtitle(subtitle)
             .nav_button(nav_button)
@@ -200,6 +204,7 @@ impl AsgardApp {
                     }
                 },
                 |ui| {
+                    let clip = ui.clip_rect();
                     if let Some(dev) = active_connected {
                         self.render_connected_device_page(ui, dev);
                     } else {
@@ -212,8 +217,10 @@ impl AsgardApp {
                         }
                     }
                     ui.add_space(28.0);
+                    hidden_below = (ui.cursor().top() - clip.bottom()).max(0.0);
                 },
             );
+        paint_scaffold_edge_fades(ui, "asgard_scaffold", scaffold_rect, fade_bg, hidden_below);
         (resp.nav_clicked, toggle_dl_search, open_flash_help)
     }
 

@@ -218,6 +218,7 @@ impl AsgardApp {
                 .show(ctx, &mut self.flash.help_dialog_open, |ui| {
                     TwoUiScrollArea::vertical("asgard_flash_help_scroll")
                         .max_height(340.0)
+                        .fade_color(p.floating_surface)
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing.y = 8.0;
                             for (title_key, desc_key) in HELP_ITEM_KEYS {

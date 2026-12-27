@@ -3,7 +3,7 @@
 pub mod progress_bar;
 pub mod scroll;
 
-pub use scroll::TwoUiScrollArea;
+pub use scroll::{TwoUiScrollArea, paint_scaffold_edge_fades};
 
 use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, Stroke, Ui};
 use egui_twoui::prelude::{TwoUiFontWeight, TwoUiIcon, font_id, theme_from_ui};

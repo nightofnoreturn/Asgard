@@ -17,6 +17,7 @@ use crate::i18n::{Locale, t, tf};
 use crate::shell::AsgardApp;
 use crate::state::{ActiveDownloadJob, DownloadJobRecord, FirmwareBinaryInfoState};
 use crate::tasks::{DownloadLaunchParams, spawn_firmware_download};
+use crate::widgets::paint_scaffold_edge_fades;
 use tabs::{
     DlWinAction, header_for_job, parse_kbps_to_bps, render_download_tab, render_limit_speed_tab,
 };
@@ -444,33 +445,31 @@ fn show_single_download_viewport(
         .show(ui, &mut job_snap.drawer_open, None);
 
         let (header_title, header_sub) = header_for_job(job_snap, locale);
+        let sid = format!("asgard_dl_scaffold_{job_id}");
         egui::CentralPanel::default()
             .frame(Frame::NONE.fill(p.round_and_bg))
             .show(ui, |ui| {
-                let resp =
-                    TwoUiScaffold::new(&format!("asgard_dl_scaffold_{job_id}"), header_title)
-                        .subtitle(header_sub.as_deref())
-                        .nav_button(ScaffoldNavButton::DrawerMenu)
-                        .window_controls(true)
-                        .show(
-                            ui,
-                            |_| {},
-                            |body_ui| {
-                                if job_snap.selected_tab == 1 {
-                                    speed_changed |=
-                                        render_limit_speed_tab(body_ui, locale, job_snap, &p);
-                                } else {
-                                    render_download_tab(
-                                        body_ui,
-                                        locale,
-                                        job_snap,
-                                        &p,
-                                        &mut body_action,
-                                    );
-                                }
-                                body_ui.add_space(24.0);
-                            },
-                        );
+                let s_rect = ui.available_rect_before_wrap();
+                let mut hidden_below = 0.0_f32;
+                let resp = TwoUiScaffold::new(&sid, header_title)
+                    .subtitle(header_sub.as_deref())
+                    .nav_button(ScaffoldNavButton::DrawerMenu)
+                    .window_controls(true)
+                    .show(
+                        ui,
+                        |_| {},
+                        |b| {
+                            let clip = b.clip_rect();
+                            if job_snap.selected_tab == 1 {
+                                speed_changed |= render_limit_speed_tab(b, locale, job_snap, &p);
+                            } else {
+                                render_download_tab(b, locale, job_snap, &p, &mut body_action);
+                            }
+                            b.add_space(24.0);
+                            hidden_below = (b.cursor().top() - clip.bottom()).max(0.0);
+                        },
+                    );
+                paint_scaffold_edge_fades(ui, &sid, s_rect, p.round_and_bg, hidden_below);
                 if resp.nav_clicked {
                     job_snap.drawer_open = !job_snap.drawer_open;
                 }

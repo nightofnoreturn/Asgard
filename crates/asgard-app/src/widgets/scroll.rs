@@ -1,35 +1,108 @@
-//! Scrollable vertical container paired with `TwoUiFastScroller`.
+//! Scrollable containers with pure-alpha top/bottom edge fades (no blur).
 
+use egui::epaint::{Vertex, WHITE_UV};
 use egui::scroll_area::ScrollBarVisibility;
-use egui::{Id, ScrollArea, Ui};
-use egui_twoui::prelude::TwoUiFastScroller;
+use egui::{Color32, Id, Mesh, Painter, Rect, ScrollArea, Shape, Ui, pos2};
+use egui_twoui::prelude::theme_from_ui;
 
-const RAIL_RESERVE_WIDTH: f32 = 24.0;
-const OVERFLOW_EPSILON: f32 = 2.0;
+const DEFAULT_FADE_HEIGHT: f32 = 28.0;
+const SCAFFOLD_TOP_FADE_HEIGHT: f32 = 36.0;
+const SCAFFOLD_BOTTOM_FADE_HEIGHT: f32 = 44.0;
+const SCAFFOLD_FADE_RAMP: f32 = 32.0;
 
-#[derive(Debug, Clone, Copy, Default)]
-struct ScrollMetrics {
-    content_h: f32,
-    view_h: f32,
+/// Computes normalized `(top_strength, bottom_strength)` in `0.0..=1.0` for vertical edge fades.
+pub fn edge_fade_strengths(scroll_y: f32, max_scroll: f32, fade_h: f32) -> (f32, f32) {
+    if max_scroll <= 1.0 || fade_h <= 0.5 {
+        return (0.0, 0.0);
+    }
+    let top = (scroll_y / fade_h).clamp(0.0, 1.0);
+    let bottom = ((max_scroll - scroll_y) / fade_h).clamp(0.0, 1.0);
+    (top, bottom)
 }
 
-fn compute_scroll_metrics(content_h: f32, view_h: f32) -> (f32, f32) {
-    let max_scroll = (content_h - view_h).max(0.0);
-    let vis_ratio = if content_h > 0.0 {
-        (view_h / content_h).clamp(0.05, 1.0)
-    } else {
-        1.0
-    };
-    (max_scroll, vis_ratio)
+fn push_vertical_gradient(mesh: &mut Mesh, rect: Rect, top_col: Color32, bot_col: Color32) {
+    let base = mesh.vertices.len() as u32;
+    mesh.vertices.push(Vertex {
+        pos: pos2(rect.left(), rect.top()),
+        uv: WHITE_UV,
+        color: top_col,
+    });
+    mesh.vertices.push(Vertex {
+        pos: pos2(rect.right(), rect.top()),
+        uv: WHITE_UV,
+        color: top_col,
+    });
+    mesh.vertices.push(Vertex {
+        pos: pos2(rect.right(), rect.bottom()),
+        uv: WHITE_UV,
+        color: bot_col,
+    });
+    mesh.vertices.push(Vertex {
+        pos: pos2(rect.left(), rect.bottom()),
+        uv: WHITE_UV,
+        color: bot_col,
+    });
+    mesh.indices
+        .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
 }
 
-/// Vertical scroll container using TwoUI's interactive fast-scroller rail instead of egui's
-/// default grey scrollbar.
+/// Paints pure-alpha top and bottom fading edges over `rect` using GPU vertex gradients.
+pub fn paint_scroll_edge_fades(
+    painter: &Painter,
+    rect: Rect,
+    fade_color: Color32,
+    top: (f32, f32),
+    bottom: (f32, f32),
+) {
+    let (top_h, top_strength) = top;
+    let (bot_h, bot_strength) = bottom;
+    let mut mesh = Mesh::default();
+    if top_h > 0.5 && top_strength > 0.005 {
+        let top_rect = Rect::from_min_max(rect.min, pos2(rect.right(), rect.top() + top_h));
+        let solid = fade_color.gamma_multiply(top_strength.clamp(0.0, 1.0));
+        push_vertical_gradient(&mut mesh, top_rect, solid, Color32::TRANSPARENT);
+    }
+    if bot_h > 0.5 && bot_strength > 0.005 {
+        let bot_rect = Rect::from_min_max(pos2(rect.left(), rect.bottom() - bot_h), rect.max);
+        let solid = fade_color.gamma_multiply(bot_strength.clamp(0.0, 1.0));
+        push_vertical_gradient(&mut mesh, bot_rect, Color32::TRANSPARENT, solid);
+    }
+    if !mesh.is_empty() {
+        painter.add(Shape::mesh(mesh));
+    }
+}
+
+/// Paints fading edges for a full-page `TwoUiScaffold` while keeping its native scrollbar intact.
+pub fn paint_scaffold_edge_fades(
+    ui: &Ui,
+    id_salt: &str,
+    rect: Rect,
+    fade_color: Color32,
+    hidden_below: f32,
+) {
+    let scroll_y: f32 = ui
+        .ctx()
+        .data(|d| d.get_temp(Id::unique((id_salt, "twoui_appbar_scroll"))))
+        .unwrap_or(0.0);
+    let top_s = (scroll_y / SCAFFOLD_FADE_RAMP).clamp(0.0, 1.0);
+    let bot_s = (hidden_below / SCAFFOLD_FADE_RAMP).clamp(0.0, 1.0);
+    paint_scroll_edge_fades(
+        ui.painter(),
+        rect,
+        fade_color,
+        (SCAFFOLD_TOP_FADE_HEIGHT, top_s),
+        (SCAFFOLD_BOTTOM_FADE_HEIGHT, bot_s),
+    );
+}
+
+/// Compact vertical scroll box with hidden scrollbar and top/bottom alpha fading edges.
 pub struct TwoUiScrollArea<'a> {
     id_salt: &'a str,
     max_height: Option<f32>,
     auto_shrink: [bool; 2],
     stick_to_bottom: bool,
+    fade_height: f32,
+    fade_color: Option<Color32>,
 }
 
 impl<'a> TwoUiScrollArea<'a> {
@@ -39,6 +112,8 @@ impl<'a> TwoUiScrollArea<'a> {
             max_height: None,
             auto_shrink: [true, true],
             stick_to_bottom: false,
+            fade_height: DEFAULT_FADE_HEIGHT,
+            fade_color: None,
         }
     }
 
@@ -57,86 +132,37 @@ impl<'a> TwoUiScrollArea<'a> {
         self
     }
 
-    pub fn show(self, ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
-        let metrics_id = Id::unique((self.id_salt, "twoui_scroll_metrics"));
-        let force_y_id = Id::unique((self.id_salt, "twoui_scroll_force_y"));
+    pub fn fade_color(mut self, color: Color32) -> Self {
+        self.fade_color = Some(color);
+        self
+    }
 
-        let prev: ScrollMetrics = ui
-            .ctx()
-            .data(|d| d.get_temp(metrics_id))
-            .unwrap_or_default();
-        let forced_y: Option<f32> = ui
-            .ctx()
-            .data_mut(|d| d.get_temp::<Option<f32>>(force_y_id))
-            .flatten();
-        if forced_y.is_some() {
-            ui.ctx()
-                .data_mut(|d| d.insert_temp::<Option<f32>>(force_y_id, None));
+    pub fn show(self, ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
+        let fade_color = self
+            .fade_color
+            .unwrap_or_else(|| theme_from_ui(ui).palette.surface);
+        let mut area = ScrollArea::vertical()
+            .id_salt(self.id_salt)
+            .scroll_bar_visibility(ScrollBarVisibility::AlwaysHidden)
+            .auto_shrink(self.auto_shrink)
+            .stick_to_bottom(self.stick_to_bottom);
+        if let Some(mh) = self.max_height {
+            area = area.max_height(mh);
         }
 
-        let (prev_max, _) = compute_scroll_metrics(prev.content_h, prev.view_h);
-        let had_overflow = prev_max > OVERFLOW_EPSILON;
-        let full_w = ui.available_width();
-        let content_w = if had_overflow {
-            (full_w - RAIL_RESERVE_WIDTH).max(40.0)
-        } else {
-            full_w
-        };
-
-        let mut scroll_y = 0.0_f32;
-        let mut content_h = 0.0_f32;
-        let mut view_h = 0.0_f32;
-
-        ui.horizontal_top(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            ui.vertical(|ui| {
-                ui.set_width(content_w);
-                ui.set_max_width(content_w);
-                let mut area = ScrollArea::vertical()
-                    .id_salt(self.id_salt)
-                    .scroll_bar_visibility(ScrollBarVisibility::AlwaysHidden)
-                    .auto_shrink(self.auto_shrink)
-                    .stick_to_bottom(self.stick_to_bottom && forced_y.is_none());
-                if let Some(mh) = self.max_height {
-                    area = area.max_height(mh);
-                }
-                if let Some(y) = forced_y {
-                    area = area.vertical_scroll_offset(y);
-                }
-                let out = area.show(ui, |ui| {
-                    ui.set_width(content_w);
-                    add_contents(ui);
-                });
-                scroll_y = out.state.clamped_offset().y;
-                content_h = out.content_size.y;
-                view_h = out.inner_rect.height();
-            });
-
-            let (max_scroll, vis_ratio) = compute_scroll_metrics(content_h, view_h);
-            let has_overflow = max_scroll > OVERFLOW_EPSILON;
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(metrics_id, ScrollMetrics { content_h, view_h }));
-
-            if had_overflow && has_overflow {
-                let mut frac = (scroll_y / max_scroll).clamp(0.0, 1.0);
-                let rail_h = self
-                    .max_height
-                    .map_or(view_h, |mh| view_h.min(mh))
-                    .max(80.0);
-                let resp = TwoUiFastScroller::new(self.id_salt, &mut frac)
-                    .visible_ratio(vis_ratio)
-                    .height(rail_h)
-                    .show(ui);
-                if resp.changed() {
-                    let target_y = (frac * max_scroll).clamp(0.0, max_scroll);
-                    ui.ctx()
-                        .data_mut(|d| d.insert_temp::<Option<f32>>(force_y_id, Some(target_y)));
-                    ui.ctx().request_repaint();
-                }
-            } else if had_overflow != has_overflow {
-                ui.ctx().request_repaint();
-            }
-        });
+        let out = area.show(ui, add_contents);
+        let view_rect = out.inner_rect;
+        let scroll_y = out.state.clamped_offset().y;
+        let max_scroll = (out.content_size.y - view_rect.height()).max(0.0);
+        let fade_h = self.fade_height.min(view_rect.height() * 0.35);
+        let (top_s, bot_s) = edge_fade_strengths(scroll_y, max_scroll, fade_h);
+        paint_scroll_edge_fades(
+            ui.painter(),
+            view_rect,
+            fade_color,
+            (fade_h, top_s),
+            (fade_h, bot_s),
+        );
     }
 }
 
@@ -145,13 +171,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn computes_bounded_scroll_metrics() {
-        let (max_s, ratio) = compute_scroll_metrics(500.0, 200.0);
-        assert!((max_s - 300.0).abs() < 1e-4);
-        assert!((ratio - 0.4).abs() < 1e-4);
-
-        let (no_scroll, full_ratio) = compute_scroll_metrics(120.0, 200.0);
-        assert_eq!(no_scroll, 0.0);
-        assert_eq!(full_ratio, 1.0);
+    fn edge_fade_strengths_track_scroll_bounds() {
+        assert_eq!(edge_fade_strengths(0.0, 0.0, 28.0), (0.0, 0.0));
+        assert_eq!(edge_fade_strengths(0.0, 100.0, 28.0), (0.0, 1.0));
+        assert_eq!(edge_fade_strengths(100.0, 100.0, 28.0), (1.0, 0.0));
+        assert_eq!(edge_fade_strengths(50.0, 100.0, 28.0), (1.0, 1.0));
+        let (t_mid, b_mid) = edge_fade_strengths(14.0, 100.0, 28.0);
+        assert!((t_mid - 0.5).abs() < 1e-4);
+        assert!((b_mid - 1.0).abs() < 1e-4);
     }
 }

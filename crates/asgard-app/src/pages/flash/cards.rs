@@ -110,6 +110,7 @@ impl AsgardApp {
                     .max_height(inner.height())
                     .auto_shrink([false, false])
                     .stick_to_bottom(true)
+                    .fade_color(p.round_and_bg)
                     .show(&mut scroll_ui, |ui| {
                         let log_text = flash_snap.logs.join("\n");
                         let mut view: &str = &log_text;
@@ -125,7 +126,7 @@ impl AsgardApp {
 
                 let clear_rect = Rect::from_min_size(
                     pos2(
-                        term_rect.right() - 32.0 - CLEAR_PILL_HEIGHT,
+                        term_rect.right() - 10.0 - CLEAR_PILL_HEIGHT,
                         term_rect.bottom() - 10.0 - CLEAR_PILL_HEIGHT,
                     ),
                     vec2(CLEAR_PILL_HEIGHT, CLEAR_PILL_HEIGHT),

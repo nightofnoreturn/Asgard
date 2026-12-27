@@ -196,6 +196,7 @@ impl AsgardApp {
             let ordered = csc_db.search(query);
             TwoUiScrollArea::vertical("asgard_settings_region_scroll")
                 .max_height(300.0)
+                .fade_color(p.surface_container)
                 .show(ui, |ui| {
                     if ordered.is_empty() {
                         let empty = t(locale, "common.no_results");
