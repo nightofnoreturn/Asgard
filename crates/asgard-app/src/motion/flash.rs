@@ -153,13 +153,7 @@ impl FlashAmbientController {
     }
 
     /// Paints the active Flash ambient backdrop across `rect` with zero border outline.
-    pub fn paint_background(
-        &mut self,
-        ui: &Ui,
-        rect: Rect,
-        palette: &AmbientPalette,
-        dark: bool,
-    ) {
+    pub fn paint_background(&mut self, ui: &Ui, rect: Rect, palette: &AmbientPalette, dark: bool) {
         self.player
             .paint_background(ui, rect, CornerRadius::ZERO, palette, dark);
     }

@@ -152,10 +152,8 @@ pub fn paint_build_tile_foreground(
             Color32::from_rgba_unmultiplied(235, 235, 240, 150)
         };
         ui.painter().rect_filled(vis_rect, radius, scrim);
-        let lock_rect = Rect::from_center_size(
-            vis_rect.center(),
-            vec2(LOCK_ICON_SIZE, LOCK_ICON_SIZE),
-        );
+        let lock_rect =
+            Rect::from_center_size(vis_rect.center(), vec2(LOCK_ICON_SIZE, LOCK_ICON_SIZE));
         TwoUiIcon::Lock.paint(ui, lock_rect, p.text_secondary);
         return;
     }

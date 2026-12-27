@@ -110,10 +110,7 @@ mod tests {
                 clip.keyframes.len() >= 2,
                 "{id:?} must contain at least 2 keyframes"
             );
-            assert!(
-                clip.duration_s >= 0.1,
-                "{id:?} must have duration_s >= 0.1"
-            );
+            assert!(clip.duration_s >= 0.1, "{id:?} must have duration_s >= 0.1");
         }
     }
 
