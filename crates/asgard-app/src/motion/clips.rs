@@ -20,10 +20,18 @@ pub enum MotionClipId {
     TileCurrent,
     TileLatest,
     TileLatestCurrent,
+    WelcomeDarkIntro,
+    WelcomeDarkIdle,
+    WelcomeLightIntro,
+    WelcomeLightIdle,
+    TosDarkEnter,
+    TosDarkIdle,
+    TosLightEnter,
+    TosLightIdle,
 }
 
 impl MotionClipId {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 21] = [
         Self::FlashIdle,
         Self::FlashFiles1,
         Self::FlashFiles2,
@@ -37,6 +45,14 @@ impl MotionClipId {
         Self::TileCurrent,
         Self::TileLatest,
         Self::TileLatestCurrent,
+        Self::WelcomeDarkIntro,
+        Self::WelcomeDarkIdle,
+        Self::WelcomeLightIntro,
+        Self::WelcomeLightIdle,
+        Self::TosDarkEnter,
+        Self::TosDarkIdle,
+        Self::TosLightEnter,
+        Self::TosLightIdle,
     ];
 
     /// Maps the number of populated firmware slots (`0..=4`) to its ambient clip.
@@ -79,12 +95,36 @@ impl MotionClipId {
             Self::TileLatestCurrent => {
                 include_str!("../../../../assets/motion/asgard_tile_latest_current.json")
             }
+            Self::WelcomeDarkIntro => {
+                include_str!("../../../../assets/motion/asgard_welcome_dark_intro.json")
+            }
+            Self::WelcomeDarkIdle => {
+                include_str!("../../../../assets/motion/asgard_welcome_dark_idle.json")
+            }
+            Self::WelcomeLightIntro => {
+                include_str!("../../../../assets/motion/asgard_welcome_light_intro.json")
+            }
+            Self::WelcomeLightIdle => {
+                include_str!("../../../../assets/motion/asgard_welcome_light_idle.json")
+            }
+            Self::TosDarkEnter => {
+                include_str!("../../../../assets/motion/asgard_tos_dark_enter.json")
+            }
+            Self::TosDarkIdle => {
+                include_str!("../../../../assets/motion/asgard_tos_dark_idle.json")
+            }
+            Self::TosLightEnter => {
+                include_str!("../../../../assets/motion/asgard_tos_light_enter.json")
+            }
+            Self::TosLightIdle => {
+                include_str!("../../../../assets/motion/asgard_tos_light_idle.json")
+            }
         }
     }
 }
 
-fn parsed_clips() -> &'static [AmbientClip; 13] {
-    static CACHE: OnceLock<[AmbientClip; 13]> = OnceLock::new();
+fn parsed_clips() -> &'static [AmbientClip; 21] {
+    static CACHE: OnceLock<[AmbientClip; 21]> = OnceLock::new();
     CACHE.get_or_init(|| {
         MotionClipId::ALL.map(|id| {
             AmbientClip::from_json(id.raw_json())
@@ -121,5 +161,18 @@ mod tests {
         assert!((clip.keyframes[0].time_s - 0.0).abs() < 1e-3);
         assert!((clip.keyframes[1].time_s - 0.9).abs() < 1e-3);
         assert!((clip.keyframes[2].time_s - 1.6).abs() < 1e-3);
+    }
+
+    #[test]
+    fn welcome_intro_clips_have_five_keyframes() {
+        for id in [
+            MotionClipId::WelcomeDarkIntro,
+            MotionClipId::WelcomeLightIntro,
+        ] {
+            let clip = load_clip(id);
+            assert_eq!(clip.keyframes.len(), 5);
+            assert!((clip.keyframes[3].time_s - 4.4).abs() < 1e-3);
+            assert!((clip.keyframes[4].time_s - 6.4).abs() < 1e-3);
+        }
     }
 }

@@ -3,6 +3,8 @@
 mod browse;
 mod clips;
 mod flash;
+mod onboarding;
+mod optical_blur;
 
 use egui::Color32;
 use egui_twoui::prelude::{AmbientPalette, TwoUiMode};
@@ -14,12 +16,15 @@ pub use browse::{
     paint_build_tile_foreground,
 };
 pub use flash::{FlashAmbientController, FlashAmbientInput, FlashLaunchSignal};
+pub use onboarding::{OnboardingAmbientController, OnboardingStep};
+pub use optical_blur::paint_optical_blur;
 
 /// Persistent runtime state holding all ambient playback controllers.
 #[derive(Default)]
 pub struct MotionEngineState {
     pub flash: FlashAmbientController,
     pub browse: BrowseAmbientController,
+    pub onboarding: OnboardingAmbientController,
     pub flash_launch_signal: FlashLaunchSignal,
 }
 

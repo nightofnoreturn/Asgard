@@ -224,6 +224,8 @@ dependencies = [
  "eframe",
  "egui",
  "egui-twoui",
+ "egui_glow",
+ "glow",
  "image",
  "rfd",
  "serde",

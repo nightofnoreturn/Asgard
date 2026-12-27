@@ -1,0 +1,77 @@
+{
+  "name": "Asgard - Welcome Idle (light)",
+  "duration_s": 22.0,
+  "loop_mode": "ping_pong",
+  "keyframes": [
+    {
+      "time_s": 0.0,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.104,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.26,
+          "radius": 1.1,
+          "intensity": 0.432,
+          "color": "#0072DE"
+        },
+        {
+          "x": 0.05,
+          "y": 1.05,
+          "radius": 0.82,
+          "intensity": 0.324,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.95,
+          "y": 1.05,
+          "radius": 0.82,
+          "intensity": 0.297,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": -0.25,
+          "radius": 0.9,
+          "intensity": 0.162,
+          "color": "#6C8CFF"
+        }
+      ]
+    },
+    {
+      "time_s": 22.0,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.13,
+      "orbs": [
+        {
+          "x": 0.44,
+          "y": 1.29,
+          "radius": 1.16,
+          "intensity": 0.486,
+          "color": "#0072DE"
+        },
+        {
+          "x": 0.12,
+          "y": 1.01,
+          "radius": 0.88,
+          "intensity": 0.378,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.88,
+          "y": 1.01,
+          "radius": 0.88,
+          "intensity": 0.351,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": -0.22,
+          "radius": 0.95,
+          "intensity": 0.203,
+          "color": "#6C8CFF"
+        }
+      ]
+    }
+  ]
+}

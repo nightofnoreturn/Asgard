@@ -89,6 +89,7 @@ pub struct AppConfig {
     pub default_region_csc: Option<String>,
     pub dont_ask_default_region: bool,
     pub dont_remind_flash_lockscreen: bool,
+    pub onboarding_completed: bool,
 }
 
 impl Default for AppConfig {
@@ -112,6 +113,7 @@ impl Default for AppConfig {
             default_region_csc: None,
             dont_ask_default_region: false,
             dont_remind_flash_lockscreen: false,
+            onboarding_completed: false,
         }
     }
 }
@@ -136,6 +138,16 @@ impl AppConfig {
 
 /// Default local folder used to store downloaded firmware packages.
 pub fn default_output_dir() -> String {
+    #[cfg(target_os = "windows")]
+    if let Some(profile) = std::env::var_os("USERPROFILE") {
+        let dir = PathBuf::from(profile).join("Downloads").join("Asgard");
+        return dir.to_string_lossy().into_owned();
+    }
+    #[cfg(not(target_os = "windows"))]
+    if let Some(home) = std::env::var_os("HOME") {
+        let dir = PathBuf::from(home).join("Downloads").join("Asgard");
+        return dir.to_string_lossy().into_owned();
+    }
     std::env::current_dir()
         .map(|p| p.join("downloads").to_string_lossy().into_owned())
         .unwrap_or_else(|_| "./downloads".to_owned())

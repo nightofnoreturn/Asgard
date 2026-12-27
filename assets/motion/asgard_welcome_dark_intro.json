@@ -1,0 +1,182 @@
+{
+  "name": "Asgard - Welcome Intro (dark)",
+  "duration_s": 6.4,
+  "loop_mode": "once",
+  "keyframes": [
+    {
+      "time_s": 0.0,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.06,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.34,
+          "radius": 0.8,
+          "intensity": 0.0,
+          "color": "#3E91FF"
+        },
+        {
+          "x": -0.3,
+          "y": 0.85,
+          "radius": 0.7,
+          "intensity": 0.0,
+          "color": "#8359FF"
+        },
+        {
+          "x": 1.3,
+          "y": 0.85,
+          "radius": 0.7,
+          "intensity": 0.0,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": -0.34,
+          "radius": 0.8,
+          "intensity": 0.0,
+          "color": "#6C8CFF"
+        }
+      ]
+    },
+    {
+      "time_s": 1.4,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.1,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.32,
+          "radius": 0.95,
+          "intensity": 0.216,
+          "color": "#3E91FF"
+        },
+        {
+          "x": -0.3,
+          "y": 0.85,
+          "radius": 0.7,
+          "intensity": 0.0,
+          "color": "#8359FF"
+        },
+        {
+          "x": 1.3,
+          "y": 0.85,
+          "radius": 0.7,
+          "intensity": 0.0,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": -0.34,
+          "radius": 0.8,
+          "intensity": 0.0,
+          "color": "#6C8CFF"
+        }
+      ]
+    },
+    {
+      "time_s": 2.8,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.16,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.28,
+          "radius": 1.05,
+          "intensity": 0.336,
+          "color": "#3E91FF"
+        },
+        {
+          "x": 0.1,
+          "y": 1.05,
+          "radius": 0.8,
+          "intensity": 0.264,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.9,
+          "y": 1.05,
+          "radius": 0.8,
+          "intensity": 0.24,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": -0.3,
+          "radius": 0.85,
+          "intensity": 0.06,
+          "color": "#6C8CFF"
+        }
+      ]
+    },
+    {
+      "time_s": 4.4,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.24,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.22,
+          "radius": 1.12,
+          "intensity": 0.456,
+          "color": "#3E91FF"
+        },
+        {
+          "x": 0.22,
+          "y": 0.98,
+          "radius": 0.9,
+          "intensity": 0.36,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.78,
+          "y": 0.98,
+          "radius": 0.9,
+          "intensity": 0.336,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": -0.28,
+          "radius": 0.9,
+          "intensity": 0.12,
+          "color": "#6C8CFF"
+        }
+      ]
+    },
+    {
+      "time_s": 6.4,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.16,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.26,
+          "radius": 1.1,
+          "intensity": 0.384,
+          "color": "#3E91FF"
+        },
+        {
+          "x": 0.05,
+          "y": 1.05,
+          "radius": 0.82,
+          "intensity": 0.288,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.95,
+          "y": 1.05,
+          "radius": 0.82,
+          "intensity": 0.264,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": -0.25,
+          "radius": 0.9,
+          "intensity": 0.144,
+          "color": "#6C8CFF"
+        }
+      ]
+    }
+  ]
+}

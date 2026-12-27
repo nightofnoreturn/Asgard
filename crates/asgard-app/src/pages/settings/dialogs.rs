@@ -247,7 +247,10 @@ impl AsgardApp {
             == Some(1)
         {
             let prev = self.config.clone();
-            self.config = AppConfig::default();
+            self.config = AppConfig {
+                onboarding_completed: true,
+                ..AppConfig::default()
+            };
             sync_theme(ctx, &self.config);
             let done = t(locale, "settings.reset_done");
             let undo = t(locale, "common.undo");

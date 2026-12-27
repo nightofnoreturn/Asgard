@@ -39,6 +39,37 @@ impl Locale {
     }
 }
 
+/// Detects the OS default locale index (`1` for Korean, `0` otherwise).
+pub fn detect_system_lang_idx() -> usize {
+    #[cfg(target_os = "windows")]
+    {
+        unsafe extern "system" {
+            fn GetUserDefaultLocaleName(lp_locale_name: *mut u16, cch_locale_name: i32) -> i32;
+        }
+        let mut buf = [0u16; 85];
+        let len = unsafe { GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32) };
+        if len > 1 {
+            let n = (len as usize).saturating_sub(1).min(buf.len());
+            let name = String::from_utf16_lossy(&buf[..n]);
+            if name.to_ascii_lowercase().starts_with("ko") {
+                return 1;
+            }
+        }
+        0
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
+            if let Ok(val) = std::env::var(var)
+                && !val.trim().is_empty()
+            {
+                return usize::from(val.to_ascii_lowercase().starts_with("ko"));
+            }
+        }
+        0
+    }
+}
+
 /// CLDR-style plural category used to pick locale-appropriate message variants.
 ///
 /// Extend this enum with `Few`/`Many` variants when adding locales that require them.
@@ -274,5 +305,11 @@ mod tests {
             settings_subpage_title(SettingsSubPage::About, Locale::En),
             ""
         );
+    }
+
+    #[test]
+    fn system_lang_detect_returns_valid_locale() {
+        let idx = detect_system_lang_idx();
+        assert!(matches!(Locale::from_lang_idx(idx), Locale::En | Locale::Ko));
     }
 }

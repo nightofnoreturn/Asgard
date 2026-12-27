@@ -17,8 +17,10 @@ base64 = "0.23"
 crc32fast = "1.5"
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "persistence", "wayland", "x11"] }
 egui = "0.38"
+egui_glow = "0.38"
 egui-twoui = { git = "https://github.com/nightofnoreturn/TwoUI-Crate", branch = "main", default-features = false, features = ["icons", "widgets", "layouts", "qrcode", "font", "blur"] }
 futures-util = "0.3"
+glow = "0.17.0"
 hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["png"] }
 md-5 = "0.11"

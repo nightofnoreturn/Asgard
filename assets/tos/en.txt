@@ -1,0 +1,13 @@
+Asgard Terms of Service and Safety Notice (Draft)
+
+1. General Use
+Asgard is provided as-is for managing and installing official firmware packages on compatible devices. Please review each confirmation prompt carefully before continuing.
+
+2. Device Safety & Data Responsibility
+Installing firmware carries inherent risk. Back up all important personal data before proceeding, keep your device sufficiently charged, and do not disconnect the cable while a transfer is active.
+
+3. Network & Local Storage
+Asgard fetches catalog and firmware metadata from remote endpoints you request and stores configuration, caches, and downloaded packages locally on your computer.
+
+4. Updates to These Terms
+This notice may be revised prior to final release. Replace or edit assets/tos/en.txt to customize this document.

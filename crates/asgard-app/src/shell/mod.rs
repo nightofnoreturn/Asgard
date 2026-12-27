@@ -12,13 +12,14 @@ use egui_twoui::prelude::*;
 
 use crate::dialogs::firmware_info::FirmwareInfoState;
 use crate::fonts::install_fonts;
-use crate::i18n::{Locale, page_title, settings_subpage_title, t};
+use crate::i18n::{Locale, detect_system_lang_idx, page_title, settings_subpage_title, t};
 use crate::motion::{
     FlashAmbientInput, FlashLaunchSignal, MotionEngineState, ambient_card_fill, ambient_palette,
 };
 use crate::pages::browse::BrowseState;
 use crate::pages::connected_device::ConnectedDeviceUiState;
 use crate::pages::flash::FlashPageState;
+use crate::pages::onboarding::OnboardingUiState;
 use crate::pages::pair_device::PairDeviceUiState;
 use crate::pages::settings::SettingsUiState;
 use crate::state::{
@@ -46,6 +47,7 @@ pub struct AsgardApp {
     pub(crate) pair: PairDeviceUiState,
     pub(crate) flash: FlashPageState,
     pub(crate) motion: MotionEngineState,
+    pub(crate) onboarding: OnboardingUiState,
     pub(crate) settings: SettingsUiState,
     pub(crate) downloads_search_open: bool,
     pub(crate) downloads_search_query: String,
@@ -64,7 +66,10 @@ impl AsgardApp {
         let mut config: AppConfig = cc
             .storage
             .and_then(|s| eframe::get_value(s, CONFIG_STORAGE_KEY))
-            .unwrap_or_default();
+            .unwrap_or_else(|| AppConfig {
+                history_lang_idx: detect_system_lang_idx(),
+                ..AppConfig::default()
+            });
         config.dark_mode = resolve_initial_mode(&cc.egui_ctx, &config).is_dark();
 
         set_backdrop_blur_enabled(&cc.egui_ctx, cc.gl.is_some());
@@ -89,6 +94,7 @@ impl AsgardApp {
             pair: PairDeviceUiState::new(),
             flash: FlashPageState::load_initial(),
             motion: MotionEngineState::default(),
+            onboarding: OnboardingUiState::default(),
             settings: SettingsUiState::default(),
             downloads_search_open: false,
             downloads_search_query: String::new(),
@@ -406,6 +412,11 @@ impl eframe::App for AsgardApp {
         let locale = self.config.locale();
         if let Ok(mut guard) = self.shared.lock() {
             guard.active_locale = locale;
+        }
+        if !self.config.onboarding_completed {
+            self.render_onboarding_screen(ui, &snap.connected_devices);
+            self.toast.ui(ui);
+            return;
         }
         let dl_badge = snap.active_download_count.to_string();
         let entries = build_drawer_entries(&snap, locale, &dl_badge);

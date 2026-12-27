@@ -368,5 +368,22 @@
   "about.update_available_ver": "A new version is available (v{version}).",
   "about.update_available": "A new version is available.",
   "about.check_failed": "Couldn't check for updates.",
-  "about.up_to_date": "The latest version is installed."
+  "about.up_to_date": "The latest version is installed.",
+
+  "onboarding.next": "Next",
+  "onboarding.start": "Start",
+  "onboarding.tos.title": "Terms of Service",
+  "onboarding.tos.subtitle": "Please review and accept before continuing.",
+  "onboarding.tos.agree": "I have read and agree to these terms",
+  "onboarding.appearance.title": "Appearance",
+  "onboarding.appearance.subtitle": "Choose how Asgard looks on your display.",
+  "onboarding.workspace.title": "Workspace",
+  "onboarding.workspace.subtitle": "Keep downloaded packages and default region in one place.",
+  "onboarding.workspace.folder": "Download folder",
+  "onboarding.workspace.change_folder": "Change",
+  "onboarding.workspace.region": "Default region",
+  "onboarding.workspace.region_ask": "Ask every time",
+  "onboarding.ready.title": "You're all set",
+  "onboarding.ready.subtitle": "Asgard is ready to manage your firmware.",
+  "onboarding.ready.device_detected": "Connected: {device}"
 }
