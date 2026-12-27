@@ -1,7 +1,7 @@
 //! Ambient state machine governing all Flash workflow transitions and two-phase ignition.
 
 use asgard_core::FlashStage;
-use egui::{CornerRadius, Rect, Ui};
+use egui::Context;
 use egui_twoui::prelude::{AmbientPalette, AmbientPlayer};
 
 use super::clips::{MotionClipId, load_clip};
@@ -152,10 +152,9 @@ impl FlashAmbientController {
         }
     }
 
-    /// Paints the active Flash ambient backdrop across `rect` with zero border outline.
-    pub fn paint_background(&mut self, ui: &Ui, rect: Rect, palette: &AmbientPalette, dark: bool) {
-        self.player
-            .paint_background(ui, rect, CornerRadius::ZERO, palette, dark);
+    /// Paints the active Flash ambient backdrop across the full viewport background layer.
+    pub fn paint_fullscreen(&mut self, ctx: &Context, palette: &AmbientPalette, dark: bool) {
+        self.player.paint_fullscreen(ctx, palette, dark);
     }
 }
 

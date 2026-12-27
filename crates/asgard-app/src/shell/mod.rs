@@ -7,13 +7,15 @@ use std::time::{Duration, Instant};
 
 use asgard_core::meta::CONFIG_STORAGE_KEY;
 use asgard_core::{APP_NAME, ConnectedSamsungDevice, CscDb, GITHUB_REPO_URL, ImeiDb};
-use egui::{Frame, Ui};
+use egui::{CornerRadius, Frame, LayerId, Ui};
 use egui_twoui::prelude::*;
 
 use crate::dialogs::firmware_info::FirmwareInfoState;
 use crate::fonts::install_fonts;
 use crate::i18n::{Locale, page_title, settings_subpage_title, t};
-use crate::motion::{FlashAmbientInput, FlashLaunchSignal, MotionEngineState, ambient_palette};
+use crate::motion::{
+    FlashAmbientInput, FlashLaunchSignal, MotionEngineState, ambient_card_fill, ambient_palette,
+};
 use crate::pages::browse::BrowseState;
 use crate::pages::connected_device::ConnectedDeviceUiState;
 use crate::pages::flash::FlashPageState;
@@ -288,16 +290,14 @@ impl AsgardApp {
         let mut nav_clicked = false;
         let mut toggle_dl_search = false;
         let mut open_flash_help = false;
+        let central_frame = if is_flash_page || is_browse_page {
+            Frame::NONE
+        } else {
+            Frame::NONE.fill(theme.palette.round_and_bg)
+        };
         egui::CentralPanel::default()
-            .frame(Frame::NONE.fill(theme.palette.round_and_bg))
+            .frame(central_frame)
             .show(ui, |ui| {
-                self.render_page_ambient_background(
-                    ui,
-                    snap,
-                    is_flash_page,
-                    is_browse_page,
-                    theme.mode.is_dark(),
-                );
                 (nav_clicked, toggle_dl_search, open_flash_help) = self.render_scaffold(
                     ui,
                     active_dev,
@@ -343,15 +343,14 @@ impl AsgardApp {
         is_flash_page
     }
 
-    fn render_page_ambient_background(
+    fn paint_fullscreen_ambient(
         &mut self,
-        ui: &Ui,
+        ctx: &egui::Context,
         snap: &FrameSharedSnap,
         is_flash_page: bool,
         is_browse_page: bool,
         dark: bool,
     ) {
-        let panel_rect = ui.max_rect();
         let palette = ambient_palette(dark);
         if is_flash_page {
             let can_start = !snap.flash_flashing
@@ -367,15 +366,13 @@ impl AsgardApp {
                 stage: snap.flash_stage,
             };
             self.motion.flash.sync(input);
-            self.motion
-                .flash
-                .paint_background(ui, panel_rect, &palette, dark);
+            self.motion.flash.paint_fullscreen(ctx, &palette, dark);
         } else {
             self.motion.flash_launch_signal = FlashLaunchSignal::default();
             if is_browse_page {
                 self.motion
                     .browse
-                    .paint_page_background(ui, panel_rect, &palette, dark);
+                    .paint_fullscreen_background(ctx, &palette, dark);
             }
         }
     }
@@ -413,21 +410,35 @@ impl eframe::App for AsgardApp {
         let dl_badge = snap.active_download_count.to_string();
         let entries = build_drawer_entries(&snap, locale, &dl_badge);
         let prev_page = self.page_id;
+        let bg_rect = ui.ctx().content_rect();
+        ui.ctx().layer_painter(LayerId::background()).rect_filled(
+            bg_rect,
+            CornerRadius::ZERO,
+            theme.palette.round_and_bg,
+        );
+        let drawer_ambient = snap.flash_flashing
+            || (self.page_id < CONNECTED_DEVICE_PAGE_BASE
+                && matches!(AppPage::from_id(self.page_id), AppPage::Browse | AppPage::Flash));
+        let drawer_card_fill = ambient_card_fill(theme.palette.drawer_surface);
         let before_drawer = ui.available_rect_before_wrap();
         if snap.flash_flashing {
             let mut locked_page = AppPage::Flash.id();
             let mut locked_open = self.drawer_open;
-            TwoUiDrawer::new("asgard_drawer", APP_NAME, &entries, &mut locked_page).show(
-                ui,
-                &mut locked_open,
-                None,
-            );
+            let mut drawer =
+                TwoUiDrawer::new("asgard_drawer", APP_NAME, &entries, &mut locked_page)
+                    .transparent_backdrop(drawer_ambient);
+            if drawer_ambient {
+                drawer = drawer.card_fill(drawer_card_fill);
+            }
+            drawer.show(ui, &mut locked_open, None);
         } else {
-            TwoUiDrawer::new("asgard_drawer", APP_NAME, &entries, &mut self.page_id).show(
-                ui,
-                &mut self.drawer_open,
-                None,
-            );
+            let mut drawer =
+                TwoUiDrawer::new("asgard_drawer", APP_NAME, &entries, &mut self.page_id)
+                    .transparent_backdrop(drawer_ambient);
+            if drawer_ambient {
+                drawer = drawer.card_fill(drawer_card_fill);
+            }
+            drawer.show(ui, &mut self.drawer_open, None);
         }
         let after_drawer = ui.available_rect_before_wrap();
         self.handle_drawer_page_change(prev_page, &snap.connected_devices, snap.flash_flashing);
@@ -440,6 +451,15 @@ impl eframe::App for AsgardApp {
                         && snap.connected_devices[i].can_open_device_page()
                 });
         let current_page = AppPage::from_id(self.page_id);
+        let is_flash_page = active_connected_idx.is_none() && current_page == AppPage::Flash;
+        let is_browse_page = active_connected_idx.is_none() && current_page == AppPage::Browse;
+        self.paint_fullscreen_ambient(
+            ui.ctx(),
+            &snap,
+            is_flash_page,
+            is_browse_page,
+            theme.mode.is_dark(),
+        );
         let _ =
             self.render_central_and_floating(ui, &snap, active_connected_idx, current_page, locale);
         if snap.flash_flashing {

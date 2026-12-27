@@ -57,16 +57,14 @@ impl Default for BrowseAmbientController {
 }
 
 impl BrowseAmbientController {
-    /// Paints the calm Browse idle ambient backdrop across `rect` with zero border outline.
-    pub fn paint_page_background(
+    /// Paints the calm Browse idle ambient backdrop across the full viewport background layer.
+    pub fn paint_fullscreen_background(
         &mut self,
-        ui: &Ui,
-        rect: Rect,
+        ctx: &egui::Context,
         palette: &AmbientPalette,
         dark: bool,
     ) {
-        self.bg
-            .paint_background(ui, rect, CornerRadius::ZERO, palette, dark);
+        self.bg.paint_fullscreen(ctx, palette, dark);
     }
 
     /// Paints the clipped status ambient glow inside a firmware build tile with zero outline.
