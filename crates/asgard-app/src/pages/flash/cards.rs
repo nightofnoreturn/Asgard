@@ -5,7 +5,7 @@ use std::sync::Arc;
 use asgard_core::{FlashSlotKind, FlashStage};
 use egui::{
     Align, Align2, Color32, CornerRadius, FontFamily, FontId, Frame, Layout, Margin, Rect,
-    RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, pos2, vec2,
+    RichText, Sense, Stroke, StrokeKind, TextEdit, Ui, UiBuilder, pos2, vec2,
 };
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
@@ -15,6 +15,7 @@ use crate::i18n::{t, tf};
 use crate::shell::AsgardApp;
 use crate::state::FlashUiState;
 use crate::tasks::{push_flash_log, spawn_verify_flash_slot_md5};
+use crate::widgets::TwoUiScrollArea;
 
 const CLEAR_PILL_HEIGHT: f32 = 44.0;
 const HEADER_ROW_HEIGHT: f32 = 28.0;
@@ -105,8 +106,8 @@ impl AsgardApp {
                         .layout(Layout::top_down(Align::LEFT)),
                 );
                 scroll_ui.set_clip_rect(inner.intersect(child.clip_rect()));
-                ScrollArea::vertical()
-                    .id_salt("asgard_flash_log_scroll")
+                TwoUiScrollArea::vertical("asgard_flash_log_scroll")
+                    .max_height(inner.height())
                     .auto_shrink([false, false])
                     .stick_to_bottom(true)
                     .show(&mut scroll_ui, |ui| {
@@ -116,7 +117,7 @@ impl AsgardApp {
                             TextEdit::multiline(&mut view)
                                 .frame(Frame::NONE)
                                 .margin(Margin::ZERO)
-                                .desired_width(inner.width())
+                                .desired_width(ui.available_width())
                                 .font(FontId::new(12.0, FontFamily::Monospace))
                                 .text_color(p.text_secondary),
                         );
@@ -124,7 +125,7 @@ impl AsgardApp {
 
                 let clear_rect = Rect::from_min_size(
                     pos2(
-                        term_rect.right() - 10.0 - CLEAR_PILL_HEIGHT,
+                        term_rect.right() - 32.0 - CLEAR_PILL_HEIGHT,
                         term_rect.bottom() - 10.0 - CLEAR_PILL_HEIGHT,
                     ),
                     vec2(CLEAR_PILL_HEIGHT, CLEAR_PILL_HEIGHT),

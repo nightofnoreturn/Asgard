@@ -1,6 +1,6 @@
 //! Settings modal dialogs: radio choices, custom IMEI, default region, and reset.
 
-use egui::{Margin, RichText, ScrollArea};
+use egui::{Margin, RichText};
 use egui_twoui::prelude::*;
 
 use super::SettingsChoiceDialog;
@@ -9,6 +9,7 @@ use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
 use crate::state::{AppConfig, SnackAction};
 use crate::theme::sync_theme;
+use crate::widgets::TwoUiScrollArea;
 
 impl AsgardApp {
     /// Renders all active Settings modal dialogs.
@@ -193,8 +194,7 @@ impl AsgardApp {
                 .show(ui);
             ui.add_space(8.0);
             let ordered = csc_db.search(query);
-            ScrollArea::vertical()
-                .id_salt("asgard_settings_region_scroll")
+            TwoUiScrollArea::vertical("asgard_settings_region_scroll")
                 .max_height(300.0)
                 .show(ui, |ui| {
                     if ordered.is_empty() {

@@ -80,6 +80,7 @@ pub fn spawn_fetch_my_device_builds(
     model: String,
     region: String,
     lang: ChangelogLang,
+    request_id: u64,
 ) {
     let model = model.trim().to_ascii_uppercase();
     let region = region.trim().to_ascii_uppercase();
@@ -89,26 +90,17 @@ pub fn spawn_fetch_my_device_builds(
 
     if let Ok(mut guard) = shared.lock() {
         guard.my_device_builds_loading = true;
-        guard.my_device_builds_error = None;
-        guard.my_device_builds = None;
+        guard.pending_builds_result = None;
     }
     ctx.request_repaint();
 
     rt.spawn(async move {
-        match fetch_firmware_history(&model, &region, lang).await {
-            Ok(res) => {
-                if let Ok(mut guard) = shared.lock() {
-                    guard.my_device_builds_loading = false;
-                    guard.my_device_builds_error = None;
-                    guard.my_device_builds = Some(res);
-                }
-            }
-            Err(err) => {
-                if let Ok(mut guard) = shared.lock() {
-                    guard.my_device_builds_loading = false;
-                    guard.my_device_builds_error = Some(err.to_string());
-                }
-            }
+        let outcome = fetch_firmware_history(&model, &region, lang)
+            .await
+            .map_err(|err| err.to_string());
+        if let Ok(mut guard) = shared.lock() {
+            guard.my_device_builds_loading = false;
+            guard.pending_builds_result = Some((request_id, outcome));
         }
         ctx.request_repaint();
     });

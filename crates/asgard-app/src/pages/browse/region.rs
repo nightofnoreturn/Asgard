@@ -70,7 +70,7 @@ impl AsgardApp {
                 self.browse.default_region_dont_ask_draft = false;
                 self.browse.default_region_dialog_open = true;
             } else {
-                self.apply_selected_device_and_region(dev, region, ui.ctx());
+                self.request_builds_for_selection(dev, region, ui.ctx());
             }
         }
     }
@@ -108,14 +108,14 @@ impl AsgardApp {
                         if self.browse.default_region_dont_ask_draft {
                             self.config.dont_ask_default_region = true;
                         }
-                        self.apply_selected_device_and_region(dev, region, ctx);
+                        self.request_builds_for_selection(dev, region, ctx);
                     }
                     2 => {
                         self.config.default_region_csc = Some(region.code.clone());
                         if self.browse.default_region_dont_ask_draft {
                             self.config.dont_ask_default_region = true;
                         }
-                        self.apply_selected_device_and_region(dev, region, ctx);
+                        self.request_builds_for_selection(dev, region, ctx);
                     }
                     _ => {}
                 }

@@ -5,11 +5,13 @@ mod region;
 mod search;
 mod steps;
 
+use std::sync::Arc;
+
 use asgard_core::{CscItem, GalaxyDevice, HistoryItem};
-use egui::{RichText, Ui};
+use egui::{Area, CornerRadius, Id, Order, Rect, RichText, Sense, Ui, Vec2};
 use egui_twoui::prelude::*;
 
-use crate::i18n::{Locale, t};
+use crate::i18n::{Locale, page_title, t, tp};
 use crate::shell::AsgardApp;
 use crate::state::{AppPage, BrowseStep};
 use crate::tasks::{spawn_fetch_my_device_builds, spawn_sync_galaxy_db};
@@ -43,6 +45,10 @@ pub struct BrowseState {
     pub lower_binary_device_name: String,
     pub lower_binary_target: Option<HistoryItem>,
     pub lower_binary_ack_draft: bool,
+    pub pending_builds_target: Option<(GalaxyDevice, CscItem)>,
+    pub pending_builds_request_id: u64,
+    pub builds_not_found_dialog_open: bool,
+    pub builds_not_found_device: Option<GalaxyDevice>,
 }
 
 pub(super) fn browse_back_header(
@@ -82,10 +88,33 @@ pub(super) fn browse_back_header(
 }
 
 impl AsgardApp {
+    pub fn browse_header_info(&self) -> (String, Option<String>) {
+        let locale = self.config.locale();
+        let (count, syncing) = self
+            .shared
+            .lock()
+            .map(|g| (g.device_catalog.len(), g.device_db_syncing))
+            .unwrap_or((0, false));
+        let subtitle = if count > 0 {
+            Some(tp(locale, "browse.header.total_models", count as u64, &[]))
+        } else if syncing {
+            Some(t(locale, "common.syncing").to_owned())
+        } else {
+            None
+        };
+        (page_title(AppPage::Browse, locale).to_owned(), subtitle)
+    }
+
     pub fn show_browse_bottom_search(&self) -> bool {
         matches!(self.browse.step, BrowseStep::RegionPicker { .. })
             || self.browse.selected_device.is_none()
             || self.browse.selected_region.is_none()
+    }
+
+    pub fn show_browse_region_fab(&self) -> bool {
+        self.browse.selected_device.is_some()
+            && self.browse.selected_region.is_some()
+            && !matches!(self.browse.step, BrowseStep::RegionPicker { .. })
     }
 
     pub fn render_browse_page(&mut self, ui: &mut Ui) {
@@ -98,17 +127,14 @@ impl AsgardApp {
                 g.device_db_error.clone(),
                 g.device_catalog.len(),
                 g.device_catalog_revision,
-                g.my_device_builds_loading,
-                g.my_device_builds_error.clone(),
                 g.my_device_builds.clone(),
                 g.connected_devices.clone(),
             ),
             Err(_) => return,
         };
-        let (db_syncing, db_err, cat_len, cat_rev, builds_loading, builds_err, builds, connected) =
-            snap;
+        let (db_syncing, db_err, cat_len, cat_rev, builds, connected) = snap;
 
-        if db_syncing || builds_loading {
+        if db_syncing {
             ui.ctx().request_repaint();
         }
         let locale = self.config.locale();
@@ -133,8 +159,6 @@ impl AsgardApp {
             let data = BuildsViewData {
                 dev: &dev,
                 region: &region,
-                loading: builds_loading,
-                error: builds_err.as_deref(),
                 builds_opt: builds.as_ref(),
                 connected_devices: &connected,
             };
@@ -209,12 +233,7 @@ impl AsgardApp {
         if let Some(default_code) = self.config.default_region_csc.as_deref()
             && let Some(region) = self.csc_db.find_exact(default_code).cloned()
         {
-            self.browse.selected_device = Some(dev.clone());
-            self.browse.selected_region = Some(region.clone());
-            self.config.model = dev.model.clone();
-            self.config.csc = region.code.clone();
-            self.page_id = AppPage::Browse.id();
-            self.fetch_builds_for_selection(&dev, &region, ctx);
+            self.request_builds_for_selection(dev, region, ctx);
             return;
         }
         self.open_region_picker_for(dev, false);
@@ -231,51 +250,121 @@ impl AsgardApp {
         };
     }
 
-    pub(super) fn apply_selected_device_and_region(
+    pub(crate) fn request_builds_for_selection(
         &mut self,
         dev: GalaxyDevice,
         region: CscItem,
         ctx: &egui::Context,
     ) {
-        self.browse.region_picker_query.clear();
-        ctx.data_mut(|d| {
-            d.insert_temp(egui::Id::unique("asgard_browse_region_search_focus"), false);
-        });
-        self.browse.step = if matches!(
-            self.browse.last_catalog_step,
-            BrowseStep::RegionPicker { .. }
-        ) {
-            BrowseStep::Categories
-        } else {
-            self.browse.last_catalog_step.clone()
+        let req_id = self.browse.pending_builds_request_id.wrapping_add(1).max(1);
+        self.browse.pending_builds_request_id = req_id;
+        self.browse.pending_builds_target = Some((dev.clone(), region.clone()));
+        let lang = self.config.changelog_lang();
+        spawn_fetch_my_device_builds(
+            &self.rt,
+            Arc::clone(&self.shared),
+            ctx.clone(),
+            dev.model,
+            region.code,
+            lang,
+            req_id,
+        );
+    }
+
+    pub(crate) fn resolve_pending_builds(&mut self, ctx: &egui::Context) {
+        let result = self
+            .shared
+            .lock()
+            .ok()
+            .and_then(|mut g| g.pending_builds_result.take());
+        let Some((res_id, outcome)) = result else {
+            return;
         };
-        self.browse.selected_device = Some(dev.clone());
-        self.browse.selected_region = Some(region.clone());
-        self.config.model = dev.model.clone();
-        self.config.csc = region.code.clone();
-        self.page_id = AppPage::Browse.id();
-        self.fetch_builds_for_selection(&dev, &region, ctx);
+        if res_id != self.browse.pending_builds_request_id {
+            return;
+        }
+        let Some((dev, region)) = self.browse.pending_builds_target.take() else {
+            return;
+        };
+        match outcome {
+            Ok(res) if !res.items.is_empty() => {
+                if let Ok(mut guard) = self.shared.lock() {
+                    guard.my_device_builds = Some(res);
+                }
+                self.browse.region_picker_query.clear();
+                ctx.data_mut(|d| {
+                    d.insert_temp(Id::unique("asgard_browse_region_search_focus"), false);
+                });
+                self.browse.step = if matches!(
+                    self.browse.last_catalog_step,
+                    BrowseStep::RegionPicker { .. }
+                ) {
+                    BrowseStep::Categories
+                } else {
+                    self.browse.last_catalog_step.clone()
+                };
+                self.browse.selected_device = Some(dev.clone());
+                self.browse.selected_region = Some(region.clone());
+                self.config.model = dev.model;
+                self.config.csc = region.code;
+                self.page_id = AppPage::Browse.id();
+            }
+            _ => {
+                self.browse.builds_not_found_device = Some(dev);
+                self.browse.builds_not_found_dialog_open = true;
+            }
+        }
+    }
+
+    pub(crate) fn render_builds_loading_overlay(&self, ctx: &egui::Context) {
+        if self.browse.pending_builds_target.is_none() {
+            return;
+        }
+        let p = &theme_from_ctx(ctx).palette;
+        let full = ctx.content_rect();
+        ctx.request_repaint();
+
+        Area::new(Id::unique("asgard_builds_fullscreen_loading"))
+            .fixed_pos(full.min)
+            .movable(false)
+            .constrain(false)
+            .order(Order::Foreground)
+            .show(ctx, |ui| {
+                let (rect, _) = ui.allocate_exact_size(full.size(), Sense::click_and_drag());
+                ui.painter()
+                    .rect_filled(rect, CornerRadius::ZERO, p.backdrop);
+                let spin_rect = Rect::from_center_size(rect.center(), Vec2::splat(64.0));
+                TwoUiSpinner::paint_indeterminate_at(ui, spin_rect, 8.8, p);
+            });
+    }
+
+    pub(crate) fn render_builds_not_found_dialog(&mut self, ctx: &egui::Context) {
+        if !self.browse.builds_not_found_dialog_open {
+            return;
+        }
+        let locale = self.config.locale();
+        let res = TwoUiDialog::new(
+            "asgard_builds_not_found_dialog",
+            t(locale, "browse.no_firmware.title"),
+        )
+        .body(t(locale, "browse.no_firmware.body"))
+        .width(380.0)
+        .action(DialogAction::cancel(t(locale, "common.cancel")))
+        .action(DialogAction::primary(t(locale, "common.ok")))
+        .show(ctx, &mut self.browse.builds_not_found_dialog_open, |_| {});
+        if res == Some(1)
+            && let Some(dev) = self.browse.builds_not_found_device.take()
+        {
+            self.page_id = AppPage::Browse.id();
+            let return_to_builds = self.browse.selected_device.is_some();
+            self.open_region_picker_for(dev, return_to_builds);
+        } else if !self.browse.builds_not_found_dialog_open {
+            self.browse.builds_not_found_device = None;
+        }
     }
 
     pub(crate) fn trigger_sync_galaxy_db(&mut self, ctx: &egui::Context, force_rebuild: bool) {
         spawn_sync_galaxy_db(&self.rt, self.shared.clone(), ctx.clone(), force_rebuild);
-    }
-
-    pub(crate) fn fetch_builds_for_selection(
-        &self,
-        dev: &GalaxyDevice,
-        region: &CscItem,
-        ctx: &egui::Context,
-    ) {
-        let lang = self.config.changelog_lang();
-        spawn_fetch_my_device_builds(
-            &self.rt,
-            self.shared.clone(),
-            ctx.clone(),
-            dev.model.clone(),
-            region.code.clone(),
-            lang,
-        );
     }
 }
 

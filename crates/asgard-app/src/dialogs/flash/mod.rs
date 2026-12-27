@@ -7,13 +7,14 @@ use std::sync::Arc;
 use asgard_core::{
     ConnectedSamsungDevice, FlashCscMode, default_flash_options_ini_path, save_flash_options_ini,
 };
-use egui::{RichText, ScrollArea};
+use egui::RichText;
 use egui_twoui::prelude::*;
 
 use crate::i18n::{t, tf};
 use crate::shell::AsgardApp;
 use crate::state::AppPage;
 use crate::tasks::{spawn_flash_execution, spawn_reboot_to_download_mode};
+use crate::widgets::TwoUiScrollArea;
 use countdown::show_wipe_flash_countdown_dialog;
 
 const HELP_ITEM_KEYS: [(&str, &str); 5] = [
@@ -215,8 +216,7 @@ impl AsgardApp {
                 .width(460.0)
                 .action(DialogAction::primary(t(locale, "common.ok")))
                 .show(ctx, &mut self.flash.help_dialog_open, |ui| {
-                    ScrollArea::vertical()
-                        .id_salt("asgard_flash_help_scroll")
+                    TwoUiScrollArea::vertical("asgard_flash_help_scroll")
                         .max_height(340.0)
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing.y = 8.0;

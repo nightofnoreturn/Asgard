@@ -120,6 +120,8 @@ impl AsgardApp {
     ) -> (String, Option<String>) {
         if let Some(idx) = active_connected_idx {
             (connected_devices[idx].display_title().to_owned(), None)
+        } else if current_page == AppPage::Browse {
+            self.browse_header_info()
         } else if current_page == AppPage::Downloads {
             self.downloads_header_info()
         } else if current_page == AppPage::Flash {
@@ -242,7 +244,8 @@ impl AsgardApp {
             && self.settings_sub_page != SettingsSubPage::Root;
         let is_browse_page = active_connected_idx.is_none() && current_page == AppPage::Browse;
         let show_browse_search = is_browse_page && self.show_browse_bottom_search();
-        let bottom_offset = if is_flash_page || show_browse_search {
+        let show_browse_region_fab = is_browse_page && self.show_browse_region_fab();
+        let bottom_offset = if is_flash_page || show_browse_search || show_browse_region_fab {
             88.0
         } else {
             24.0
@@ -288,6 +291,9 @@ impl AsgardApp {
                 if show_browse_search {
                     self.render_browse_bottom_search_bar(ui);
                 }
+                if show_browse_region_fab {
+                    self.render_browse_region_fab(ui);
+                }
             });
 
         if nav_clicked && !snap.flash_flashing {
@@ -326,6 +332,7 @@ impl eframe::App for AsgardApp {
 
         let snap = take_frame_snapshot(&self.shared);
         self.apply_frame_events(ui.ctx(), &snap);
+        self.resolve_pending_builds(ui.ctx());
 
         let is_flash_candidate = self.page_id == AppPage::Flash.id();
         self.poll_devices_and_flash(ui.ctx(), is_flash_candidate, snap.is_busy);
@@ -378,6 +385,8 @@ impl eframe::App for AsgardApp {
 
         self.render_default_region_dialog(ui.ctx());
         self.render_lower_binary_dialog(ui.ctx());
+        self.render_builds_not_found_dialog(ui.ctx());
+        self.render_builds_loading_overlay(ui.ctx());
         self.render_firmware_info_modal(ui.ctx());
         self.render_settings_dialogs(ui.ctx());
         self.render_flash_dialogs(ui.ctx(), &snap.connected_devices);

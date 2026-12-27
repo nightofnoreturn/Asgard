@@ -1,26 +1,26 @@
-//! Selected device firmware build grid and lower-binary confirmation dialog.
+//! Selected device firmware build grid, floating region pill, and lower-binary dialog.
 
 use asgard_core::{
     ConnectedSamsungDevice, CscItem, DecodedBuildCode, FirmwareUpdateType, GalaxyDevice,
     HistoryItem, HistoryResult,
 };
 use egui::{
-    Align, CornerRadius, Layout, Margin, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
+    Align2, Area, CornerRadius, CursorIcon, Id, Order, Rect, RichText, Sense, Stroke, StrokeKind,
+    Ui, pos2, vec2,
 };
 use egui_twoui::feedback::{interaction_factors, paint_state_overlay, recoil_rect};
 use egui_twoui::prelude::*;
+use egui_twoui::tokens::dimens;
 
 use crate::format::{format_firmware_tile_title, format_tile_date};
 use crate::i18n::{Locale, t, tf};
-use crate::pages::browse::steps::render_empty_card;
+use crate::pages::browse::browse_back_header;
 use crate::shell::AsgardApp;
-use crate::widgets::{RADIUS_SUBSURFACE, pill_tag, status_banner};
+use crate::widgets::RADIUS_SUBSURFACE;
 
 pub(super) struct BuildsViewData<'a> {
     pub(super) dev: &'a GalaxyDevice,
     pub(super) region: &'a CscItem,
-    pub(super) loading: bool,
-    pub(super) error: Option<&'a str>,
     pub(super) builds_opt: Option<&'a HistoryResult>,
     pub(super) connected_devices: &'a [ConnectedSamsungDevice],
 }
@@ -55,7 +55,6 @@ fn installed_build_for_model(connected: &[ConnectedSamsungDevice], model: &str) 
 
 impl AsgardApp {
     pub(super) fn render_selected_device_grid(&mut self, ui: &mut Ui, data: BuildsViewData<'_>) {
-        let p = theme_from_ui(ui).palette;
         let locale = self.config.locale();
         let connected_match = data
             .connected_devices
@@ -67,75 +66,90 @@ impl AsgardApp {
             .and_then(DecodedBuildCode::decode)
             .map(|d| d.bootloader_level);
 
-        let (go_back, pick_region) = render_selected_device_header(
-            ui,
-            locale,
-            data.dev,
-            data.region,
-            connected_match,
-            (installed_build.as_deref(), data.loading),
-        );
-        if go_back {
+        let title = data.dev.display_label();
+        let region_sub = data.region.region_label();
+        if browse_back_header(ui, locale, &title, Some(&region_sub)) {
             self.browse.selected_device = None;
             self.browse.selected_region = None;
             self.firmware_info.selected_build = None;
             self.firmware_info.open = false;
             return;
         }
-        if pick_region {
-            self.open_region_picker_for(data.dev.clone(), true);
-            return;
-        }
 
         ui.add_space(16.0);
-        if data.loading {
-            render_builds_loading(ui, locale);
-            return;
-        }
-        if let Some(err) = data.error {
-            status_banner(
+        if let Some(res) = data.builds_opt {
+            let clicked = render_builds_matrix(
                 ui,
-                TwoUiIcon::Info,
-                p.functional_red,
-                t(locale, "common.unavailable"),
-                Some(err),
+                locale,
+                &res.items,
+                installed_build.as_deref(),
+                installed_bit,
+                self.config.allow_lower_binary,
             );
-            ui.add_space(10.0);
-            ui.horizontal(|ui| {
-                if ui
-                    .add(TwoUiButton::primary(t(locale, "common.retry")))
-                    .clicked()
-                {
-                    self.fetch_builds_for_selection(data.dev, data.region, ui.ctx());
+            if let Some(action) = clicked {
+                self.handle_build_card_click(action, data.dev, connected_match, ui.ctx());
+            }
+        }
+        ui.add_space(76.0);
+    }
+
+    /// Renders the floating bottom-right globe pill button for switching regions.
+    pub fn render_browse_region_fab(&mut self, ui: &mut Ui) {
+        let theme = theme_from_ui(ui);
+        let locale = self.config.locale();
+        let size = 52.0_f32;
+        let tip = t(locale, "browse.select_region");
+        let mut clicked = false;
+
+        Area::new(Id::unique("asgard_browse_region_fab"))
+            .order(Order::Foreground)
+            .anchor(Align2::RIGHT_BOTTOM, vec2(-32.0, -20.0))
+            .pivot(Align2::RIGHT_BOTTOM)
+            .show(ui.ctx(), |ui| {
+                let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
+                if ui.is_rect_visible(rect) {
+                    let (press_t, hover_t) = interaction_factors(ui, &resp);
+                    let vis_rect = recoil_rect(rect, press_t, 1.0);
+                    paint_floating_capsule(
+                        ui,
+                        vis_rect,
+                        CornerRadius::same(dimens::CAPSULE_CORNER_RADIUS),
+                        theme.mode.is_dark(),
+                        &theme.palette,
+                    );
+                    let inner = vis_rect.shrink(4.0);
+                    if press_t > 0.01 {
+                        ui.painter().circle_filled(
+                            inner.center(),
+                            inner.width() * 0.5,
+                            theme.palette.press_overlay.gamma_multiply(press_t),
+                        );
+                    } else if hover_t > 0.01 {
+                        ui.painter().circle_filled(
+                            inner.center(),
+                            inner.width() * 0.5,
+                            theme.palette.hover_overlay.gamma_multiply(hover_t),
+                        );
+                    }
+                    let tint = if resp.hovered() {
+                        theme.palette.primary_high
+                    } else {
+                        theme.palette.text_primary
+                    };
+                    TwoUiIcon::InternetWebsite.paint(
+                        ui,
+                        Rect::from_center_size(inner.center(), vec2(22.0, 22.0)),
+                        tint,
+                    );
                 }
-                if ui
-                    .add(TwoUiButton::outline(t(locale, "common.region")))
-                    .clicked()
-                {
-                    self.open_region_picker_for(data.dev.clone(), true);
-                }
+                clicked = resp
+                    .on_hover_cursor(CursorIcon::PointingHand)
+                    .on_hover_text(tip)
+                    .clicked();
             });
-            return;
-        }
 
-        let Some(res) = data.builds_opt else {
-            return;
-        };
-        if res.items.is_empty() {
-            render_empty_card(ui, t(locale, "browse.no_builds"));
-            return;
-        }
-
-        let clicked = render_builds_matrix(
-            ui,
-            locale,
-            &res.items,
-            installed_build.as_deref(),
-            installed_bit,
-            self.config.allow_lower_binary,
-        );
-        if let Some(action) = clicked {
-            self.handle_build_card_click(action, data.dev, connected_match, ui.ctx());
+        if clicked && let Some(dev) = self.browse.selected_device.clone() {
+            self.open_region_picker_for(dev, true);
         }
     }
 
@@ -200,97 +214,6 @@ impl AsgardApp {
             self.browse.lower_binary_target = None;
         }
     }
-}
-
-fn render_selected_device_header(
-    ui: &mut Ui,
-    locale: Locale,
-    dev: &GalaxyDevice,
-    region: &CscItem,
-    connected_match: Option<&ConnectedSamsungDevice>,
-    meta: (Option<&str>, bool),
-) -> (bool, bool) {
-    let (installed_build, loading) = meta;
-    let p = theme_from_ui(ui).palette;
-    let mut go_back = false;
-    let mut pick_region = false;
-
-    CardSection::new()
-        .inner_margin(Margin::symmetric(14, 12))
-        .show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = vec2(10.0, 8.0);
-                if ui
-                    .add(TwoUiIconButton::new(TwoUiIcon::Back).tooltip(t(locale, "common.back")))
-                    .clicked()
-                {
-                    go_back = true;
-                }
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 3.0;
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 7.0;
-                        if connected_match.is_some() {
-                            let (dr, _) = ui.allocate_exact_size(vec2(8.0, 8.0), Sense::hover());
-                            ui.painter()
-                                .circle_filled(dr.center(), 4.0, p.functional_green);
-                        }
-                        ui.label(
-                            RichText::new(dev.display_label())
-                                .font(font_id(ui, 15.5, TwoUiFontWeight::SemiBold))
-                                .color(p.text_primary),
-                        );
-                    });
-                    ui.horizontal_wrapped(|ui| {
-                        ui.spacing_mut().item_spacing = vec2(8.0, 4.0);
-                        ui.label(
-                            RichText::new(region.region_label())
-                                .font(font_id(ui, 13.0, TwoUiFontWeight::Medium))
-                                .color(p.primary_high),
-                        );
-                        if let Some(cur) = installed_build {
-                            pill_tag(ui, cur, p.tone_on_tone, p.text_secondary);
-                        }
-                        if let Some(pct) = connected_match.and_then(|c| c.battery_percent) {
-                            let fg = if pct <= 15 {
-                                p.functional_red
-                            } else {
-                                p.functional_green
-                            };
-                            pill_tag(ui, &format!("{pct}%"), p.tone_on_tone, fg);
-                        }
-                    });
-                });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui
-                        .add(
-                            TwoUiButton::outline(t(locale, "common.region"))
-                                .enabled(!loading)
-                                .min_size(vec2(78.0, 34.0)),
-                        )
-                        .clicked()
-                    {
-                        pick_region = true;
-                    }
-                });
-            });
-        });
-
-    (go_back, pick_region)
-}
-
-fn render_builds_loading(ui: &mut Ui, locale: Locale) {
-    let p = theme_from_ui(ui).palette;
-    ui.add_space(48.0);
-    ui.vertical_centered(|ui| {
-        ui.add(TwoUiSpinner::indeterminate(SpinnerSize::Large));
-        ui.add_space(12.0);
-        ui.label(
-            RichText::new(t(locale, "common.loading"))
-                .font(font_id(ui, 14.5, TwoUiFontWeight::Medium))
-                .color(p.text_muted),
-        );
-    });
 }
 
 fn render_builds_matrix(

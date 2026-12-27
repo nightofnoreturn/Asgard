@@ -8,7 +8,7 @@ use egui_twoui::prelude::*;
 
 use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
-use crate::state::{AppPage, BrowseStep, DeviceRenderState, DeviceUpdateState};
+use crate::state::{BrowseStep, DeviceRenderState, DeviceUpdateState};
 use crate::tasks::{DeviceUpdateRequest, spawn_check_device_update, spawn_fetch_device_render};
 
 enum SplashHeroState {
@@ -440,15 +440,10 @@ impl AsgardApp {
         if open_history {
             let target = target_galaxy_device(dev, catalog_dev);
             let region = self.resolve_device_csc_item(dev);
-            self.browse.selected_device = Some(target.clone());
-            self.browse.selected_region = Some(region.clone());
-            self.config.model = target.model.clone();
-            self.config.csc = region.code.clone();
             if matches!(self.browse.step, BrowseStep::RegionPicker { .. }) {
                 self.browse.step = BrowseStep::Categories;
             }
-            self.page_id = AppPage::Browse.id();
-            self.fetch_builds_for_selection(&target, &region, ui.ctx());
+            self.request_builds_for_selection(target, region, ui.ctx());
         }
     }
 }

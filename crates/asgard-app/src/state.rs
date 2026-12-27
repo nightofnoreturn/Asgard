@@ -412,7 +412,7 @@ pub struct SharedUiState {
     pub device_catalog: DeviceCatalog,
     pub device_catalog_revision: u64,
     pub my_device_builds_loading: bool,
-    pub my_device_builds_error: Option<String>,
+    pub pending_builds_result: Option<(u64, std::result::Result<HistoryResult, String>)>,
     pub my_device_builds: Option<HistoryResult>,
     pub firmware_binary_info: HashMap<String, FirmwareBinaryInfoState>,
     pub next_download_id: u64,

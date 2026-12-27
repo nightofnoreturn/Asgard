@@ -1,6 +1,9 @@
 //! Shared reusable UI components and layout radius tokens.
 
 pub mod progress_bar;
+pub mod scroll;
+
+pub use scroll::TwoUiScrollArea;
 
 use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, RichText, Stroke, Ui};
 use egui_twoui::prelude::{TwoUiFontWeight, TwoUiIcon, font_id, theme_from_ui};
@@ -48,21 +51,6 @@ pub fn status_banner(
                     }
                 });
             });
-        });
-}
-
-/// Renders a compact capsule badge with custom background and foreground colors.
-pub fn pill_tag(ui: &mut Ui, text: &str, bg: Color32, fg: Color32) {
-    Frame::NONE
-        .fill(bg)
-        .corner_radius(CornerRadius::same(RADIUS_CAPSULE))
-        .inner_margin(Margin::symmetric(10, 4))
-        .show(ui, |ui| {
-            ui.label(
-                RichText::new(text)
-                    .font(font_id(ui, 11.5, TwoUiFontWeight::SemiBold))
-                    .color(fg),
-            );
         });
 }
 

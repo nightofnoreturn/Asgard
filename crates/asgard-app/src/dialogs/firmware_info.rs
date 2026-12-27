@@ -5,7 +5,7 @@ use std::sync::Arc;
 use asgard_core::{BinaryFileInfo, HistoryItem};
 use egui::{
     Align, Align2, Area, CornerRadius, Direction, Frame, Id, Layout, Margin, Modal, Order,
-    RichText, ScrollArea, Stroke, Ui, vec2,
+    RichText, Stroke, Ui, vec2,
 };
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
@@ -15,6 +15,7 @@ use crate::i18n::{Locale, t, update_type_label};
 use crate::shell::AsgardApp;
 use crate::state::FirmwareBinaryInfoState;
 use crate::tasks::{BinaryInfoRequest, spawn_fetch_firmware_binary_info};
+use crate::widgets::TwoUiScrollArea;
 
 /// UI state backing the Firmware Information modal dialog.
 #[derive(Debug, Default)]
@@ -64,8 +65,7 @@ fn render_software_info_box(
         .show(ui, |ui| {
             ui.set_min_height(inner_h);
             ui.set_max_height(inner_h);
-            ScrollArea::vertical()
-                .id_salt("asgard_fw_info_left_scroll")
+            TwoUiScrollArea::vertical("asgard_fw_info_left_scroll")
                 .max_height(inner_h)
                 .auto_shrink([false, false])
                 .show(ui, |ui| {
@@ -180,8 +180,7 @@ fn render_update_info_box(ui: &mut Ui, locale: Locale, item: &HistoryItem, box_h
         .show(ui, |ui| {
             ui.set_min_height(inner_h);
             ui.set_max_height(inner_h);
-            ScrollArea::vertical()
-                .id_salt("asgard_fw_info_right_scroll")
+            TwoUiScrollArea::vertical("asgard_fw_info_right_scroll")
                 .max_height(inner_h)
                 .auto_shrink([false, false])
                 .show(ui, |ui| {

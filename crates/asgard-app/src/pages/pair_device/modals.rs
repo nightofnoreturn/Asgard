@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use asgard_core::ConnectedSamsungDevice;
 use egui::{
     Align, Align2, Area, CornerRadius, FontFamily, FontId, Frame, Id, Key, Layout, Margin, Modal,
-    Order, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
+    Order, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
@@ -16,7 +16,7 @@ use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
 use crate::state::{PairAttemptMode, WirelessPairState};
 use crate::tasks::{WirelessPairRequest, spawn_pair_wireless_device, spawn_scan_mdns_services};
-use crate::widgets::RADIUS_CONTROL;
+use crate::widgets::{RADIUS_CONTROL, TwoUiScrollArea};
 
 struct PairableDeviceRow {
     name: String,
@@ -153,8 +153,7 @@ fn render_device_list_rows(
     CardSection::new()
         .inner_margin(Margin::symmetric(0, 6))
         .show(ui, |ui| {
-            ScrollArea::vertical()
-                .id_salt("asgard_pair_device_list_scroll")
+            TwoUiScrollArea::vertical("asgard_pair_device_list_scroll")
                 .max_height(260.0)
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
