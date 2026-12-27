@@ -5,6 +5,7 @@ use egui::{Align, Align2, Area, Id, Layout, Margin, Order, Ui, vec2};
 use egui_twoui::prelude::*;
 
 use crate::i18n::t;
+use crate::motion::ambient_card_fill;
 use crate::pages::browse::steps::render_empty_card;
 use crate::shell::AsgardApp;
 use crate::state::BrowseStep;
@@ -144,6 +145,7 @@ impl AsgardApp {
 
         let mut picked_device = None;
         CardSection::new()
+            .fill(ambient_card_fill(p.surface))
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 let mut row_num = 0usize;

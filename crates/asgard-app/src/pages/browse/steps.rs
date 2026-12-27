@@ -5,6 +5,7 @@ use egui::{Margin, RichText, Ui};
 use egui_twoui::prelude::*;
 
 use crate::i18n::{category_title, t, tab_subcategory_title, tf, tp};
+use crate::motion::ambient_card_fill;
 use crate::pages::browse::browse_back_header;
 use crate::shell::AsgardApp;
 use crate::state::BrowseStep;
@@ -53,6 +54,7 @@ impl AsgardApp {
             .show(ui);
         let mut chosen = None;
         CardSection::new()
+            .fill(ambient_card_fill(theme_from_ui(ui).palette.surface))
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 for (idx, (cat, count)) in counts.into_iter().enumerate() {
@@ -109,6 +111,7 @@ impl AsgardApp {
 
         let mut chosen = None;
         CardSection::new()
+            .fill(ambient_card_fill(theme_from_ui(ui).palette.surface))
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 for (idx, (sub, count)) in subs.into_iter().enumerate() {
@@ -171,6 +174,7 @@ impl AsgardApp {
 
         let mut picked_idx = None;
         CardSection::new()
+            .fill(ambient_card_fill(theme_from_ui(ui).palette.surface))
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 for (idx, lineup) in lineups.iter().enumerate() {
@@ -294,6 +298,7 @@ impl AsgardApp {
 
         let mut picked_idx = None;
         CardSection::new()
+            .fill(ambient_card_fill(theme_from_ui(ui).palette.surface))
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 for (idx, group) in models.iter().enumerate() {
@@ -387,6 +392,7 @@ impl AsgardApp {
 
         let mut picked: Option<GalaxyDevice> = None;
         CardSection::new()
+            .fill(ambient_card_fill(theme_from_ui(ui).palette.surface))
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 for (idx, dev) in variants.iter().enumerate() {
@@ -418,6 +424,7 @@ impl AsgardApp {
 pub(super) fn render_empty_card(ui: &mut Ui, text: &str) {
     let p = theme_from_ui(ui).palette;
     CardSection::new()
+        .fill(ambient_card_fill(p.surface))
         .inner_margin(Margin::symmetric(20, 18))
         .show(ui, |ui| {
             ui.label(

@@ -16,6 +16,7 @@ use egui::{Margin, Ui};
 use egui_twoui::prelude::*;
 
 use crate::i18n::t;
+use crate::motion::ambient_card_fill;
 use crate::shell::AsgardApp;
 use crate::state::{AppPage, FlashErrorDialogState, FlashUiState};
 use crate::tasks::{push_flash_log, spawn_verify_flash_slot_md5};
@@ -212,6 +213,7 @@ impl AsgardApp {
         let prev_opts = self.flash.options;
         SectionHeader::new(t(locale, "flash.options.section")).show(ui);
         CardSection::new()
+            .fill(ambient_card_fill(theme_from_ui(ui).palette.surface))
             .inner_margin(Margin::symmetric(0, 4))
             .show(ui, |ui| {
                 SwitchItem::new(

@@ -5,6 +5,7 @@ use egui::{Margin, Ui};
 use egui_twoui::prelude::*;
 
 use crate::i18n::{t, tf};
+use crate::motion::ambient_card_fill;
 use crate::pages::browse::browse_back_header;
 use crate::pages::browse::steps::render_empty_card;
 use crate::shell::AsgardApp;
@@ -49,6 +50,7 @@ impl AsgardApp {
 
         let mut chosen_region: Option<CscItem> = None;
         CardSection::new()
+            .fill(ambient_card_fill(theme_from_ui(ui).palette.surface))
             .inner_margin(Margin::symmetric(0, 6))
             .show(ui, |ui| {
                 for (idx, item) in ordered.iter().enumerate() {

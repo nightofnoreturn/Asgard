@@ -4,6 +4,7 @@ mod browse;
 mod clips;
 mod flash;
 
+use egui::Color32;
 use egui_twoui::prelude::{AmbientPalette, TwoUiMode};
 
 use crate::theme::accent_for_mode;
@@ -30,4 +31,9 @@ pub fn ambient_palette(dark_mode: bool) -> AmbientPalette {
         TwoUiMode::Light
     };
     AmbientPalette::from_seed(accent_for_mode(mode))
+}
+
+/// Returns a surface card fill at 80% opacity so ambient backdrops softly blend through.
+pub fn ambient_card_fill(surface: Color32) -> Color32 {
+    Color32::from_rgba_unmultiplied(surface.r(), surface.g(), surface.b(), 204)
 }

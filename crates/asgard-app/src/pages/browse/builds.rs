@@ -4,7 +4,9 @@ use asgard_core::{
     ConnectedSamsungDevice, CscItem, DecodedBuildCode, FirmwareUpdateType, GalaxyDevice,
     HistoryItem, HistoryResult,
 };
-use egui::{Align2, Area, CornerRadius, CursorIcon, Id, Order, Rect, RichText, Sense, Ui, vec2};
+use egui::{
+    Align2, Area, Color32, CornerRadius, CursorIcon, Id, Order, Rect, RichText, Sense, Ui, vec2,
+};
 use egui_twoui::feedback::{interaction_factors, paint_state_overlay, recoil_rect};
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
@@ -12,8 +14,8 @@ use egui_twoui::tokens::dimens;
 use crate::format::{format_firmware_tile_title, format_tile_date};
 use crate::i18n::{Locale, t, tf};
 use crate::motion::{
-    BrowseAmbientController, BrowseTileAmbientKind, BuildTileForeground, ambient_palette,
-    paint_build_tile_foreground,
+    BrowseAmbientController, BrowseTileAmbientKind, BuildTileForeground, ambient_card_fill,
+    ambient_palette, paint_build_tile_foreground,
 };
 use crate::pages::browse::browse_back_header;
 use crate::shell::AsgardApp;
@@ -349,9 +351,9 @@ fn render_build_tile(
             let vis_rect = recoil_rect(tile_rect, press_t, 1.0);
             let radius = CornerRadius::same(RADIUS_SUBSURFACE);
             let fill = if is_locked {
-                p.surface.gamma_multiply(0.55)
+                Color32::from_rgba_unmultiplied(p.surface.r(), p.surface.g(), p.surface.b(), 140)
             } else {
-                p.surface
+                ambient_card_fill(p.surface)
             };
             ui.painter().rect_filled(vis_rect, radius, fill);
             if let Some(kind) = tile_ambient {

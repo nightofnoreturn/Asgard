@@ -12,6 +12,7 @@ use egui_twoui::tokens::dimens;
 
 use super::format_slot_added_log;
 use crate::i18n::{t, tf};
+use crate::motion::ambient_card_fill;
 use crate::shell::AsgardApp;
 use crate::state::FlashUiState;
 use crate::tasks::{push_flash_log, spawn_verify_flash_slot_md5};
@@ -58,6 +59,7 @@ impl AsgardApp {
             !flash_snap.logs.is_empty() && !flash_snap.flashing && !flash_snap.is_verifying_md5();
 
         CardSection::new()
+            .fill(ambient_card_fill(p.surface))
             .inner_margin(Margin::symmetric(16, 14))
             .show(ui, |ui| {
                 let card_w = ui.available_width();
@@ -172,6 +174,7 @@ impl AsgardApp {
         let is_flashing = flash_snap.flashing;
 
         CardSection::new()
+            .fill(ambient_card_fill(p.surface))
             .inner_margin(Margin::symmetric(16, 14))
             .show(ui, |ui| {
                 let card_w = ui.available_width();

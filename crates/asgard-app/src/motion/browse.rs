@@ -4,9 +4,9 @@ use std::sync::Arc;
 
 use asgard_core::FirmwareUpdateType;
 use egui::epaint::TextShape;
-use egui::{Color32, CornerRadius, Rect, Ui, vec2};
+use egui::{Color32, CornerRadius, Galley, Painter, Pos2, Rect, Ui, vec2};
 use egui_twoui::prelude::{
-    AmbientPalette, AmbientPlayer, TextGradient, TextShadow, TwoUiFontWeight, TwoUiIcon, TwoUiMode,
+    AmbientPalette, AmbientPlayer, TextGradient, TwoUiFontWeight, TwoUiIcon, TwoUiMode,
     TwoUiPalette, font_id, paint_gradient_galley,
 };
 use egui_twoui::tokens::colors;
@@ -122,6 +122,36 @@ pub fn update_type_gradient(
     }
 }
 
+fn paint_soft_text_shadow(painter: &Painter, pos: Pos2, galley: &Arc<Galley>, dark_mode: bool) {
+    let base = pos + vec2(0.0, 1.5);
+    let (core_a, inner_a, outer_a) = if dark_mode {
+        (28u8, 22u8, 9u8)
+    } else {
+        (12u8, 9u8, 4u8)
+    };
+    let layers: [(f32, f32, u8); 13] = [
+        (3.4, 0.0, outer_a),
+        (-3.4, 0.0, outer_a),
+        (0.0, 3.4, outer_a),
+        (0.0, -3.4, outer_a),
+        (2.4, 2.4, outer_a),
+        (-2.4, 2.4, outer_a),
+        (2.4, -2.4, outer_a),
+        (-2.4, -2.4, outer_a),
+        (1.15, 1.15, inner_a),
+        (-1.15, 1.15, inner_a),
+        (1.15, -1.15, inner_a),
+        (-1.15, -1.15, inner_a),
+        (0.0, 0.0, core_a),
+    ];
+    for (dx, dy, alpha) in layers {
+        let col = Color32::from_rgba_premultiplied(0, 0, 0, alpha);
+        let mut sh = TextShape::new(base + vec2(dx, dy), Arc::clone(galley), col);
+        sh.override_text_color = Some(col);
+        painter.add(sh);
+    }
+}
+
 /// Paints the firmware tile foreground: diagonal gradient text or dimmed lock overlay.
 pub fn paint_build_tile_foreground(
     ui: &Ui,
@@ -158,14 +188,10 @@ pub fn paint_build_tile_foreground(
         return;
     }
 
-    let shadow = TextShadow::subtle(fg.dark_mode);
+    paint_soft_text_shadow(ui.painter(), text_pos, &galley, fg.dark_mode);
     if let Some(grad) = update_type_gradient(fg.update_type, fg.dark_mode) {
-        paint_gradient_galley(ui.painter(), text_pos, &galley, &grad, Some(shadow));
+        paint_gradient_galley(ui.painter(), text_pos, &galley, &grad, None);
     } else {
-        let mut sh_shape =
-            TextShape::new(text_pos + shadow.offset, Arc::clone(&galley), shadow.color);
-        sh_shape.override_text_color = Some(shadow.color);
-        ui.painter().add(sh_shape);
         let mut txt_shape = TextShape::new(text_pos, galley, p.text_primary);
         txt_shape.override_text_color = Some(p.text_primary);
         ui.painter().add(txt_shape);
