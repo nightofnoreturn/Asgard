@@ -11,7 +11,7 @@ use asgard_core::{CscItem, GalaxyDevice, HistoryItem};
 use egui::{Area, CornerRadius, Id, Order, Rect, RichText, Sense, Ui, Vec2};
 use egui_twoui::prelude::*;
 
-use crate::i18n::{Locale, page_title, t, tp};
+use crate::i18n::{Locale, t};
 use crate::shell::AsgardApp;
 use crate::state::{AppPage, BrowseStep};
 use crate::tasks::{spawn_fetch_my_device_builds, spawn_sync_galaxy_db};
@@ -68,43 +68,32 @@ pub(super) fn browse_back_header(
         {
             back_clicked = true;
         }
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            ui.label(
-                RichText::new(title)
-                    .font(font_id(ui, 17.5, TwoUiFontWeight::SemiBold))
-                    .color(p.text_primary),
-            );
-            if let Some(sub) = subtitle.filter(|s| !s.trim().is_empty()) {
+        if let Some(sub) = subtitle.filter(|s| !s.trim().is_empty()) {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.label(
+                    RichText::new(title)
+                        .font(font_id(ui, 17.5, TwoUiFontWeight::SemiBold))
+                        .color(p.text_primary),
+                );
                 ui.label(
                     RichText::new(sub)
                         .font(font_id(ui, 13.0, TwoUiFontWeight::Regular))
                         .color(p.text_muted),
                 );
-            }
-        });
+            });
+        } else {
+            ui.label(
+                RichText::new(title)
+                    .font(font_id(ui, 17.5, TwoUiFontWeight::SemiBold))
+                    .color(p.text_primary),
+            );
+        }
     });
     back_clicked
 }
 
 impl AsgardApp {
-    pub fn browse_header_info(&self) -> (String, Option<String>) {
-        let locale = self.config.locale();
-        let (count, syncing) = self
-            .shared
-            .lock()
-            .map(|g| (g.device_catalog.len(), g.device_db_syncing))
-            .unwrap_or((0, false));
-        let subtitle = if count > 0 {
-            Some(tp(locale, "browse.header.total_models", count as u64, &[]))
-        } else if syncing {
-            Some(t(locale, "common.syncing").to_owned())
-        } else {
-            None
-        };
-        (page_title(AppPage::Browse, locale).to_owned(), subtitle)
-    }
-
     pub fn show_browse_bottom_search(&self) -> bool {
         matches!(self.browse.step, BrowseStep::RegionPicker { .. })
             || self.browse.selected_device.is_none()

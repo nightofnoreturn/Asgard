@@ -120,8 +120,6 @@ impl AsgardApp {
     ) -> (String, Option<String>) {
         if let Some(idx) = active_connected_idx {
             (connected_devices[idx].display_title().to_owned(), None)
-        } else if current_page == AppPage::Browse {
-            self.browse_header_info()
         } else if current_page == AppPage::Downloads {
             self.downloads_header_info()
         } else if current_page == AppPage::Flash {

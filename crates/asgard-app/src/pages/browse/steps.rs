@@ -82,22 +82,25 @@ impl AsgardApp {
 
     fn render_tab_subcategories_step(&mut self, ui: &mut Ui) {
         let locale = self.config.locale();
-        if browse_back_header(
-            ui,
-            locale,
-            category_title(GalaxyCategory::Tab, locale),
-            None,
-        ) {
-            self.browse.step = BrowseStep::Categories;
-            return;
-        }
-        ui.add_space(10.0);
-
         let Ok(guard) = self.shared.lock() else {
             return;
         };
         let subs = guard.device_catalog.tab_subcategory_counts();
         drop(guard);
+
+        let total_models: usize = subs.iter().map(|(_, c)| *c).sum();
+        let sub_text = (total_models > 0)
+            .then(|| tp(locale, "browse.count.models", total_models as u64, &[]));
+        if browse_back_header(
+            ui,
+            locale,
+            category_title(GalaxyCategory::Tab, locale),
+            sub_text.as_deref(),
+        ) {
+            self.browse.step = BrowseStep::Categories;
+            return;
+        }
+        ui.add_space(10.0);
 
         if subs.is_empty() {
             render_empty_card(ui, t(locale, "browse.no_devices"));
@@ -138,11 +141,20 @@ impl AsgardApp {
         tab_sub: Option<GalaxyTabSubCategory>,
     ) {
         let locale = self.config.locale();
+        let Ok(guard) = self.shared.lock() else {
+            return;
+        };
+        let lineups = guard.device_catalog.lineups_for(category, tab_sub);
+        drop(guard);
+
         let title = tab_sub.map_or_else(
             || category_title(category, locale),
             |s| tab_subcategory_title(s, locale),
         );
-        if browse_back_header(ui, locale, title, None) {
+        let total_models: usize = lineups.iter().map(|l| l.device_names.len()).sum();
+        let sub_text = (total_models > 0)
+            .then(|| tp(locale, "browse.count.models", total_models as u64, &[]));
+        if browse_back_header(ui, locale, title, sub_text.as_deref()) {
             self.browse.step = if tab_sub.is_some() {
                 BrowseStep::TabSubCategories
             } else {
@@ -151,12 +163,6 @@ impl AsgardApp {
             return;
         }
         ui.add_space(10.0);
-
-        let Ok(guard) = self.shared.lock() else {
-            return;
-        };
-        let lineups = guard.device_catalog.lineups_for(category, tab_sub);
-        drop(guard);
 
         if lineups.is_empty() {
             render_empty_card(ui, t(locale, "browse.no_devices"));
@@ -265,12 +271,6 @@ impl AsgardApp {
         lineup_title: &str,
     ) {
         let locale = self.config.locale();
-        if browse_back_header(ui, locale, lineup_title, None) {
-            self.browse.step = BrowseStep::Lineups { category, tab_sub };
-            return;
-        }
-        ui.add_space(10.0);
-
         let Ok(guard) = self.shared.lock() else {
             return;
         };
@@ -278,6 +278,14 @@ impl AsgardApp {
             .device_catalog
             .models_for_lineup(category, tab_sub, lineup_key);
         drop(guard);
+
+        let sub_text = (!models.is_empty())
+            .then(|| tp(locale, "browse.count.models", models.len() as u64, &[]));
+        if browse_back_header(ui, locale, lineup_title, sub_text.as_deref()) {
+            self.browse.step = BrowseStep::Lineups { category, tab_sub };
+            return;
+        }
+        ui.add_space(10.0);
 
         if models.is_empty() {
             render_empty_card(ui, t(locale, "browse.no_models"));

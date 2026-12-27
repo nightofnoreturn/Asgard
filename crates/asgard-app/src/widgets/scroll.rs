@@ -89,8 +89,9 @@ impl<'a> TwoUiScrollArea<'a> {
 
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
-            ui.allocate_ui(egui::vec2(content_w, ui.available_height()), |ui| {
+            ui.vertical(|ui| {
                 ui.set_width(content_w);
+                ui.set_max_width(content_w);
                 let mut area = ScrollArea::vertical()
                     .id_salt(self.id_salt)
                     .scroll_bar_visibility(ScrollBarVisibility::AlwaysHidden)
@@ -102,7 +103,10 @@ impl<'a> TwoUiScrollArea<'a> {
                 if let Some(y) = forced_y {
                     area = area.vertical_scroll_offset(y);
                 }
-                let out = area.show(ui, add_contents);
+                let out = area.show(ui, |ui| {
+                    ui.set_width(content_w);
+                    add_contents(ui);
+                });
                 scroll_y = out.state.clamped_offset().y;
                 content_h = out.content_size.y;
                 view_h = out.inner_rect.height();
@@ -115,7 +119,7 @@ impl<'a> TwoUiScrollArea<'a> {
 
             if had_overflow && has_overflow {
                 let mut frac = (scroll_y / max_scroll).clamp(0.0, 1.0);
-                let rail_h = self.max_height.unwrap_or(view_h).min(view_h).max(80.0);
+                let rail_h = self.max_height.map_or(view_h, |mh| view_h.min(mh)).max(80.0);
                 let resp = TwoUiFastScroller::new(self.id_salt, &mut frac)
                     .visible_ratio(vis_ratio)
                     .height(rail_h)

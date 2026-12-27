@@ -148,8 +148,6 @@
   "browse.no_variants": "No variants",
   "browse.available_models": "Available models",
   "browse.select_region": "Select region",
-  "browse.header.total_models.one": "Total {count} model",
-  "browse.header.total_models.other": "Total {count} models",
   "browse.no_firmware.title": "Firmware not found",
   "browse.no_firmware.body": "No firmware found for this region. Try another region.",
   "browse.count.models.one": "{count} model",
