@@ -418,7 +418,10 @@ impl eframe::App for AsgardApp {
         );
         let drawer_ambient = snap.flash_flashing
             || (self.page_id < CONNECTED_DEVICE_PAGE_BASE
-                && matches!(AppPage::from_id(self.page_id), AppPage::Browse | AppPage::Flash));
+                && matches!(
+                    AppPage::from_id(self.page_id),
+                    AppPage::Browse | AppPage::Flash
+                ));
         let drawer_card_fill = ambient_card_fill(theme.palette.drawer_surface);
         let before_drawer = ui.available_rect_before_wrap();
         if snap.flash_flashing {
