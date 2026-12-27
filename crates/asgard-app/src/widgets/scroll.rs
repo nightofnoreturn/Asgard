@@ -5,10 +5,19 @@ use egui::scroll_area::ScrollBarVisibility;
 use egui::{Color32, Id, Mesh, Painter, Rect, ScrollArea, Shape, Ui, pos2};
 use egui_twoui::prelude::theme_from_ui;
 
-const DEFAULT_FADE_HEIGHT: f32 = 28.0;
-const SCAFFOLD_TOP_FADE_HEIGHT: f32 = 36.0;
-const SCAFFOLD_BOTTOM_FADE_HEIGHT: f32 = 44.0;
+const DEFAULT_FADE_HEIGHT: f32 = 44.0;
+const SCAFFOLD_TOP_FADE_HEIGHT: f32 = 48.0;
+const SCAFFOLD_BOTTOM_FADE_HEIGHT: f32 = 56.0;
 const SCAFFOLD_FADE_RAMP: f32 = 32.0;
+
+// Outer 18% stays solid so clipped glyph edges stay masked, then eases smoothly to transparent.
+const FADE_STOPS: [(f32, f32); 5] = [
+    (0.0, 1.0),
+    (0.18, 1.0),
+    (0.48, 0.62),
+    (0.78, 0.20),
+    (1.0, 0.0),
+];
 
 /// Computes normalized `(top_strength, bottom_strength)` in `0.0..=1.0` for vertical edge fades.
 pub fn edge_fade_strengths(scroll_y: f32, max_scroll: f32, fade_h: f32) -> (f32, f32) {
@@ -58,14 +67,32 @@ pub fn paint_scroll_edge_fades(
     let (bot_h, bot_strength) = bottom;
     let mut mesh = Mesh::default();
     if top_h > 0.5 && top_strength > 0.005 {
-        let top_rect = Rect::from_min_max(rect.min, pos2(rect.right(), rect.top() + top_h));
-        let solid = fade_color.gamma_multiply(top_strength.clamp(0.0, 1.0));
-        push_vertical_gradient(&mut mesh, top_rect, solid, Color32::TRANSPARENT);
+        let s = top_strength.clamp(0.0, 1.0);
+        for pair in FADE_STOPS.windows(2) {
+            let (t0, a0) = pair[0];
+            let (t1, a1) = pair[1];
+            let strip = Rect::from_min_max(
+                pos2(rect.left(), rect.top() + top_h * t0),
+                pos2(rect.right(), rect.top() + top_h * t1),
+            );
+            let c0 = fade_color.gamma_multiply(s * a0);
+            let c1 = fade_color.gamma_multiply(s * a1);
+            push_vertical_gradient(&mut mesh, strip, c0, c1);
+        }
     }
     if bot_h > 0.5 && bot_strength > 0.005 {
-        let bot_rect = Rect::from_min_max(pos2(rect.left(), rect.bottom() - bot_h), rect.max);
-        let solid = fade_color.gamma_multiply(bot_strength.clamp(0.0, 1.0));
-        push_vertical_gradient(&mut mesh, bot_rect, Color32::TRANSPARENT, solid);
+        let s = bot_strength.clamp(0.0, 1.0);
+        for pair in FADE_STOPS.windows(2) {
+            let (t0, a0) = pair[0];
+            let (t1, a1) = pair[1];
+            let strip = Rect::from_min_max(
+                pos2(rect.left(), rect.bottom() - bot_h * t1),
+                pos2(rect.right(), rect.bottom() - bot_h * t0),
+            );
+            let c0 = fade_color.gamma_multiply(s * a1);
+            let c1 = fade_color.gamma_multiply(s * a0);
+            push_vertical_gradient(&mut mesh, strip, c0, c1);
+        }
     }
     if !mesh.is_empty() {
         painter.add(Shape::mesh(mesh));
@@ -102,6 +129,7 @@ pub struct TwoUiScrollArea<'a> {
     auto_shrink: [bool; 2],
     stick_to_bottom: bool,
     fade_height: f32,
+    fade_inset_x: f32,
     fade_color: Option<Color32>,
 }
 
@@ -113,6 +141,7 @@ impl<'a> TwoUiScrollArea<'a> {
             auto_shrink: [true, true],
             stick_to_bottom: false,
             fade_height: DEFAULT_FADE_HEIGHT,
+            fade_inset_x: 0.0,
             fade_color: None,
         }
     }
@@ -129,6 +158,11 @@ impl<'a> TwoUiScrollArea<'a> {
 
     pub fn stick_to_bottom(mut self, stick: bool) -> Self {
         self.stick_to_bottom = stick;
+        self
+    }
+
+    pub fn fade_inset_x(mut self, inset: f32) -> Self {
+        self.fade_inset_x = inset.max(0.0);
         self
     }
 
@@ -152,13 +186,19 @@ impl<'a> TwoUiScrollArea<'a> {
 
         let out = area.show(ui, add_contents);
         let view_rect = out.inner_rect;
+        let max_inset = (view_rect.width() * 0.5 - 1.0).max(0.0);
+        let inset_x = self.fade_inset_x.clamp(0.0, max_inset);
+        let fade_rect = Rect::from_min_max(
+            pos2(view_rect.left() + inset_x, view_rect.top()),
+            pos2(view_rect.right() - inset_x, view_rect.bottom()),
+        );
         let scroll_y = out.state.clamped_offset().y;
         let max_scroll = (out.content_size.y - view_rect.height()).max(0.0);
-        let fade_h = self.fade_height.min(view_rect.height() * 0.35);
+        let fade_h = self.fade_height.min(view_rect.height() * 0.42);
         let (top_s, bot_s) = edge_fade_strengths(scroll_y, max_scroll, fade_h);
         paint_scroll_edge_fades(
             ui.painter(),
-            view_rect,
+            fade_rect,
             fade_color,
             (fade_h, top_s),
             (fade_h, bot_s),
@@ -179,5 +219,15 @@ mod tests {
         let (t_mid, b_mid) = edge_fade_strengths(14.0, 100.0, 28.0);
         assert!((t_mid - 0.5).abs() < 1e-4);
         assert!((b_mid - 1.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn fade_stops_progress_monotonically_to_transparent() {
+        assert_eq!(FADE_STOPS[0], (0.0, 1.0));
+        assert_eq!(FADE_STOPS[FADE_STOPS.len() - 1], (1.0, 0.0));
+        for pair in FADE_STOPS.windows(2) {
+            assert!(pair[0].0 < pair[1].0);
+            assert!(pair[0].1 >= pair[1].1);
+        }
     }
 }

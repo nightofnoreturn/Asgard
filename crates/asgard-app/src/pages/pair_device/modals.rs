@@ -151,11 +151,12 @@ fn render_device_list_rows(
 ) -> Option<(String, String)> {
     let mut chosen = None;
     CardSection::new()
-        .inner_margin(Margin::symmetric(0, 6))
+        .inner_margin(Margin::symmetric(0, 12))
         .show(ui, |ui| {
             TwoUiScrollArea::vertical("asgard_pair_device_list_scroll")
                 .max_height(260.0)
                 .auto_shrink([false, true])
+                .fade_inset_x(14.0)
                 .show(ui, |ui| {
                     for (idx, row) in rows.iter().enumerate() {
                         if idx > 0 {

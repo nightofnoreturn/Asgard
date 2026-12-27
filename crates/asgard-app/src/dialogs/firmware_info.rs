@@ -59,15 +59,16 @@ fn render_software_info_box(
     bin_state: &FirmwareBinaryInfoState,
     box_h: f32,
 ) {
-    let inner_h = (box_h - 16.0).max(160.0);
+    let inner_h = (box_h - 28.0).max(160.0);
     CardSection::new()
-        .inner_margin(Margin::symmetric(0, 8))
+        .inner_margin(Margin::symmetric(0, 14))
         .show(ui, |ui| {
             ui.set_min_height(inner_h);
             ui.set_max_height(inner_h);
             TwoUiScrollArea::vertical("asgard_fw_info_left_scroll")
                 .max_height(inner_h)
                 .auto_shrink([false, false])
+                .fade_inset_x(16.0)
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width().max(120.0));
                     render_software_rows(ui, locale, item, region_code, bin_state);

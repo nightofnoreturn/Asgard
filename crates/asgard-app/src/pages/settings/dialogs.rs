@@ -194,22 +194,23 @@ impl AsgardApp {
                 .show(ui);
             ui.add_space(8.0);
             let ordered = csc_db.search(query);
-            TwoUiScrollArea::vertical("asgard_settings_region_scroll")
-                .max_height(300.0)
-                .fade_color(p.surface_container)
+            if ordered.is_empty() {
+                let empty = t(locale, "common.no_results");
+                ui.label(
+                    RichText::new(empty)
+                        .font(font_id(ui, 14.0, TwoUiFontWeight::Medium))
+                        .color(p.text_muted),
+                );
+                return;
+            }
+            CardSection::new()
+                .fill(p.surface_container)
+                .inner_margin(Margin::symmetric(0, 12))
                 .show(ui, |ui| {
-                    if ordered.is_empty() {
-                        let empty = t(locale, "common.no_results");
-                        ui.label(
-                            RichText::new(empty)
-                                .font(font_id(ui, 14.0, TwoUiFontWeight::Medium))
-                                .color(p.text_muted),
-                        );
-                        return;
-                    }
-                    CardSection::new()
-                        .fill(p.surface_container)
-                        .inner_margin(Margin::symmetric(0, 4))
+                    TwoUiScrollArea::vertical("asgard_settings_region_scroll")
+                        .max_height(300.0)
+                        .fade_color(p.surface_container)
+                        .fade_inset_x(16.0)
                         .show(ui, |ui| {
                             for (idx, item) in ordered.iter().enumerate() {
                                 let mut row =
