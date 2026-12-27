@@ -119,7 +119,10 @@ impl<'a> TwoUiScrollArea<'a> {
 
             if had_overflow && has_overflow {
                 let mut frac = (scroll_y / max_scroll).clamp(0.0, 1.0);
-                let rail_h = self.max_height.map_or(view_h, |mh| view_h.min(mh)).max(80.0);
+                let rail_h = self
+                    .max_height
+                    .map_or(view_h, |mh| view_h.min(mh))
+                    .max(80.0);
                 let resp = TwoUiFastScroller::new(self.id_salt, &mut frac)
                     .visible_ratio(vis_ratio)
                     .height(rail_h)

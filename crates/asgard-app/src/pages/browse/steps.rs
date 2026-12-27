@@ -89,8 +89,8 @@ impl AsgardApp {
         drop(guard);
 
         let total_models: usize = subs.iter().map(|(_, c)| *c).sum();
-        let sub_text = (total_models > 0)
-            .then(|| tp(locale, "browse.count.models", total_models as u64, &[]));
+        let sub_text =
+            (total_models > 0).then(|| tp(locale, "browse.count.models", total_models as u64, &[]));
         if browse_back_header(
             ui,
             locale,
@@ -152,8 +152,8 @@ impl AsgardApp {
             |s| tab_subcategory_title(s, locale),
         );
         let total_models: usize = lineups.iter().map(|l| l.device_names.len()).sum();
-        let sub_text = (total_models > 0)
-            .then(|| tp(locale, "browse.count.models", total_models as u64, &[]));
+        let sub_text =
+            (total_models > 0).then(|| tp(locale, "browse.count.models", total_models as u64, &[]));
         if browse_back_header(ui, locale, title, sub_text.as_deref()) {
             self.browse.step = if tab_sub.is_some() {
                 BrowseStep::TabSubCategories
