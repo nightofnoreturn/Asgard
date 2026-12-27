@@ -24,7 +24,10 @@ UNFINISHED_RE = re.compile(
 )
 IGNORE_RE = re.compile(r"#\[\s*ignore\b")
 BANNED_TERM_RE = re.compile(
-    r"\bbloom\b|\bsesl9\b|authentic\s+one\s+ui|xiaomi\s+countdown",
+    r"\bbloom\b|\bsesl9\b|authentic\s+one\s+ui"
+    r"|one\s*ui[\s-]*(?:style|like|clone|inspired|look)"
+    r"|samsung[\s-]*(?:style|like|clone|flasher)"
+    r"|xiaomi\s+countdown",
     re.IGNORECASE,
 )
 ASSERT_RE = re.compile(r"\b(?:assert|assert_eq|assert_ne)!\s*\(")
@@ -235,6 +238,32 @@ def check_constraints_weakened(
     return findings
 
 
+def check_commit_messages(
+    root: pathlib.Path,
+    merge_base: str | None,
+) -> list[tuple[str, str]]:
+    """Reject commit messages containing banned legacy or imitation terms."""
+    head_sha = run_git(["rev-parse", "HEAD"], root)
+    if not head_sha:
+        return []
+    head_sha = head_sha.strip()
+    if merge_base and merge_base != "HEAD" and merge_base != head_sha:
+        log_args = ["log", "--format=%h%x1f%B%x1e", f"{merge_base}..HEAD"]
+    else:
+        log_args = ["log", "-1", "--format=%h%x1f%B%x1e", "HEAD"]
+    raw_log = run_git(log_args, root)
+    if not raw_log:
+        return []
+    findings: list[tuple[str, str]] = []
+    for entry in raw_log.split("\x1e"):
+        if "\x1f" not in entry:
+            continue
+        short_sha, message = entry.split("\x1f", 1)
+        if BANNED_TERM_RE.search(message):
+            findings.append(("banned-term-commit", f"commit:{short_sha.strip()}"))
+    return findings
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check Asgard quality floor.")
     parser.add_argument("--base", default="origin/main", help="Git ref to diff against")
@@ -312,6 +341,9 @@ def main() -> int:
 
     if removed or any(f == "CONSTRAINTS.md" for f, _, _ in added):
         findings.extend(check_constraints_weakened(removed, added))
+
+    if has_head:
+        findings.extend(check_commit_messages(root, merge_base))
 
     print(f"check_floor ({mode}): {len(findings)} finding(s)")
     for rule, where in findings:
