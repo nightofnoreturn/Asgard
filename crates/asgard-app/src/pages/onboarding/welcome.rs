@@ -79,7 +79,6 @@ impl AsgardApp {
         let menu_w = 240.0_f32;
         let menu_rect =
             Rect::from_min_size(pos2(center_x - menu_w * 0.5, menu_top), vec2(menu_w, 128.0));
-        let mut next_clicked = false;
         let mut menu_ui = ui.new_child(
             egui::UiBuilder::new()
                 .max_rect(menu_rect)
@@ -100,7 +99,7 @@ impl AsgardApp {
         {
             guard.active_locale = self.config.locale();
         }
-        next_clicked = onboarding_primary_button(
+        let next_clicked = onboarding_primary_button(
             &mut menu_ui,
             "asgard_onb_welcome_next",
             t(locale, "onboarding.next"),
