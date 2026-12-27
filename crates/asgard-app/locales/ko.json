@@ -54,6 +54,7 @@
   "nav.settings_licenses": "오픈소스 라이선스",
   "nav.update_badge": "업데이트",
   "nav.search_downloads": "다운로드 검색",
+  "nav.scroll_to_top": "맨 위로",
 
   "time.just_now": "방금 전",
   "time.minutes_ago.other": "{count}분 전",

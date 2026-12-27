@@ -1031,8 +1031,8 @@ dependencies = [
 
 [[package]]
 name = "egui-twoui"
-version = "0.1.1"
-source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#f57e2cea322a189d48d8987a69cf06c348feb9a0"
+version = "0.1.2"
+source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#cfc34422944315012ab1bdc2708b20c1ab29ed19"
 dependencies = [
  "egui",
  "egui-twoui-icons",
@@ -1043,8 +1043,8 @@ dependencies = [
 
 [[package]]
 name = "egui-twoui-icons"
-version = "0.1.1"
-source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#f57e2cea322a189d48d8987a69cf06c348feb9a0"
+version = "0.1.2"
+source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#cfc34422944315012ab1bdc2708b20c1ab29ed19"
 dependencies = [
  "egui",
  "resvg",
@@ -1052,8 +1052,8 @@ dependencies = [
 
 [[package]]
 name = "egui-twoui-layouts"
-version = "0.1.1"
-source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#f57e2cea322a189d48d8987a69cf06c348feb9a0"
+version = "0.1.2"
+source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#cfc34422944315012ab1bdc2708b20c1ab29ed19"
 dependencies = [
  "egui",
  "egui-twoui-icons",
@@ -1063,8 +1063,8 @@ dependencies = [
 
 [[package]]
 name = "egui-twoui-tokens"
-version = "0.1.1"
-source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#f57e2cea322a189d48d8987a69cf06c348feb9a0"
+version = "0.1.2"
+source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#cfc34422944315012ab1bdc2708b20c1ab29ed19"
 dependencies = [
  "egui",
  "egui_glow",
@@ -1073,8 +1073,8 @@ dependencies = [
 
 [[package]]
 name = "egui-twoui-widgets"
-version = "0.1.1"
-source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#f57e2cea322a189d48d8987a69cf06c348feb9a0"
+version = "0.1.2"
+source = "git+https://github.com/nightofnoreturn/TwoUI-Crate?branch=main#cfc34422944315012ab1bdc2708b20c1ab29ed19"
 dependencies = [
  "egui",
  "egui-twoui-icons",

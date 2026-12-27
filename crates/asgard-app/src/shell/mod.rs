@@ -162,12 +162,21 @@ impl AsgardApp {
         let mut open_flash_help = false;
 
         let locale = self.config.locale();
+        let is_ambient_page =
+            active_connected.is_none() && matches!(current_page, AppPage::Browse | AppPage::Flash);
+        let header_style = if is_ambient_page {
+            ScaffoldHeaderStyle::FloatingPills
+        } else {
+            ScaffoldHeaderStyle::Standard
+        };
         let scaffold_rect = ui.available_rect_before_wrap();
         let fade_bg = theme_from_ui(ui).palette.round_and_bg;
         let mut hidden_below = 0.0_f32;
         let resp = TwoUiScaffold::new("asgard_scaffold", title)
             .subtitle(subtitle)
             .nav_button(nav_button)
+            .header_style(header_style)
+            .title_pill_tooltip(t(locale, "nav.scroll_to_top"))
             .window_controls(true)
             .show(
                 ui,
@@ -223,7 +232,9 @@ impl AsgardApp {
                     hidden_below = (ui.cursor().top() - clip.bottom()).max(0.0);
                 },
             );
-        paint_scaffold_edge_fades(ui, "asgard_scaffold", scaffold_rect, fade_bg, hidden_below);
+        if !is_ambient_page {
+            paint_scaffold_edge_fades(ui, "asgard_scaffold", scaffold_rect, fade_bg, hidden_below);
+        }
         (resp.nav_clicked, toggle_dl_search, open_flash_help)
     }
 

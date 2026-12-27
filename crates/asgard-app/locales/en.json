@@ -55,6 +55,7 @@
   "nav.settings_licenses": "Open source licenses",
   "nav.update_badge": "Update",
   "nav.search_downloads": "Search downloads",
+  "nav.scroll_to_top": "Scroll to top",
 
   "time.just_now": "Just now",
   "time.minutes_ago.one": "{count}m ago",
