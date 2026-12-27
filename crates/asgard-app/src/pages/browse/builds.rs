@@ -4,16 +4,17 @@ use asgard_core::{
     ConnectedSamsungDevice, CscItem, DecodedBuildCode, FirmwareUpdateType, GalaxyDevice,
     HistoryItem, HistoryResult,
 };
-use egui::{
-    Align2, Area, CornerRadius, CursorIcon, Id, Order, Rect, RichText, Sense, Stroke, StrokeKind,
-    Ui, pos2, vec2,
-};
+use egui::{Align2, Area, CornerRadius, CursorIcon, Id, Order, Rect, RichText, Sense, Ui, vec2};
 use egui_twoui::feedback::{interaction_factors, paint_state_overlay, recoil_rect};
 use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
 use crate::format::{format_firmware_tile_title, format_tile_date};
 use crate::i18n::{Locale, t, tf};
+use crate::motion::{
+    BrowseAmbientController, BrowseTileAmbientKind, BuildTileForeground, ambient_palette,
+    paint_build_tile_foreground,
+};
 use crate::pages::browse::browse_back_header;
 use crate::shell::AsgardApp;
 use crate::widgets::RADIUS_SUBSURFACE;
@@ -85,6 +86,7 @@ impl AsgardApp {
                 installed_build.as_deref(),
                 installed_bit,
                 self.config.allow_lower_binary,
+                &mut self.motion.browse,
             );
             if let Some(action) = clicked {
                 self.handle_build_card_click(action, data.dev, connected_match, ui.ctx());
@@ -223,6 +225,7 @@ fn render_builds_matrix(
     installed_build: Option<&str>,
     installed_bit: Option<u8>,
     allow_lower_binary: bool,
+    browse_motion: &mut BrowseAmbientController,
 ) -> Option<ClickedCard> {
     let avail_w = ui.available_width().max(240.0);
     let gap = 14.0;
@@ -246,7 +249,7 @@ fn render_builds_matrix(
                     installed_bit,
                     allow_lower_binary,
                 };
-                if let Some(hit) = render_build_tile(ui, locale, item, &ctx) {
+                if let Some(hit) = render_build_tile(ui, locale, item, &ctx, browse_motion) {
                     clicked = Some(hit);
                 }
             }
@@ -255,13 +258,62 @@ fn render_builds_matrix(
     clicked
 }
 
+fn resolve_tile_ambient(
+    is_locked: bool,
+    is_now: bool,
+    is_latest: bool,
+) -> Option<BrowseTileAmbientKind> {
+    if is_locked {
+        None
+    } else if is_now && is_latest {
+        Some(BrowseTileAmbientKind::LatestCurrent)
+    } else if is_now {
+        Some(BrowseTileAmbientKind::Current)
+    } else if is_latest {
+        Some(BrowseTileAmbientKind::Latest)
+    } else {
+        None
+    }
+}
+
+fn render_build_tile_caption(ui: &mut Ui, item: &HistoryItem, is_locked: bool, p: &TwoUiPalette) {
+    let tile_title = format_firmware_tile_title(
+        item.one_ui_version.as_deref(),
+        item.android_version.as_deref(),
+    );
+    let (title_col, date_col) = if is_locked {
+        (p.text_disabled, p.text_disabled)
+    } else {
+        (p.text_primary, p.text_muted)
+    };
+    ui.horizontal(|ui| {
+        ui.add_space(4.0);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(
+                RichText::new(tile_title)
+                    .font(font_id(ui, 14.5, TwoUiFontWeight::SemiBold))
+                    .color(title_col),
+            );
+            ui.label(
+                RichText::new(format_tile_date(item))
+                    .font(font_id(ui, 12.5, TwoUiFontWeight::Regular))
+                    .color(date_col),
+            );
+        });
+    });
+}
+
 fn render_build_tile(
     ui: &mut Ui,
     locale: Locale,
     item: &HistoryItem,
     ctx: &TileStyleContext<'_>,
+    browse_motion: &mut BrowseAmbientController,
 ) -> Option<ClickedCard> {
-    let p = theme_from_ui(ui).palette;
+    let theme = theme_from_ui(ui);
+    let dark = theme.mode.is_dark();
+    let p = theme.palette;
     let decoded = item.decoded_build();
     let is_now = ctx
         .installed_build
@@ -273,11 +325,13 @@ fn render_build_tile(
     });
     let is_locked = is_lower && !ctx.allow_lower_binary;
     let is_latest = ctx.global_idx == 0;
-    let type_label = match decoded.as_ref().map(|d| d.update_type) {
+    let update_type = decoded.as_ref().map(|d| d.update_type);
+    let type_label = match update_type {
         Some(FirmwareUpdateType::Feature) => t(locale, "update_type.feature"),
         Some(FirmwareUpdateType::Security) => t(locale, "update_type.security"),
         _ => t(locale, "common.update"),
     };
+    let tile_ambient = resolve_tile_ambient(is_locked, is_now, is_latest);
 
     let mut hit = None;
     ui.vertical(|ui| {
@@ -294,24 +348,26 @@ fn render_build_tile(
             };
             let vis_rect = recoil_rect(tile_rect, press_t, 1.0);
             let radius = CornerRadius::same(RADIUS_SUBSURFACE);
-            let (fill, stroke) = if is_now {
-                (p.selected_bg, Stroke::new(2.0, p.primary))
-            } else if is_locked {
-                (
-                    p.surface.gamma_multiply(0.55),
-                    Stroke::new(0.85, p.floating_stroke.gamma_multiply(0.55)),
-                )
-            } else if is_latest {
-                (p.surface, Stroke::new(2.0, p.functional_green))
+            let fill = if is_locked {
+                p.surface.gamma_multiply(0.55)
             } else {
-                (p.surface, Stroke::new(0.85, p.floating_stroke))
+                p.surface
             };
-            ui.painter()
-                .rect(vis_rect, radius, fill, stroke, StrokeKind::Inside);
+            ui.painter().rect_filled(vis_rect, radius, fill);
+            if let Some(kind) = tile_ambient {
+                let palette = ambient_palette(dark);
+                browse_motion.paint_tile_ambient(ui, kind, vis_rect, radius, &palette, dark);
+            }
             if !is_locked {
                 paint_state_overlay(ui, vis_rect, radius, &p, hover_t, press_t);
             }
-            paint_tile_center(ui, vis_rect, type_label, is_locked, &p);
+            let fg = BuildTileForeground {
+                type_label,
+                update_type,
+                is_locked,
+                dark_mode: dark,
+            };
+            paint_build_tile_foreground(ui, vis_rect, radius, fg, &p);
         }
 
         if tile_resp.clicked() {
@@ -323,68 +379,7 @@ fn render_build_tile(
         }
 
         ui.add_space(7.0);
-        let tile_title = format_firmware_tile_title(
-            item.one_ui_version.as_deref(),
-            item.android_version.as_deref(),
-        );
-        let title_col = if is_locked {
-            p.text_disabled
-        } else {
-            p.text_primary
-        };
-        let date_col = if is_locked {
-            p.text_disabled
-        } else {
-            p.text_muted
-        };
-        ui.horizontal(|ui| {
-            ui.add_space(4.0);
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                ui.label(
-                    RichText::new(tile_title)
-                        .font(font_id(ui, 14.5, TwoUiFontWeight::SemiBold))
-                        .color(title_col),
-                );
-                ui.label(
-                    RichText::new(format_tile_date(item))
-                        .font(font_id(ui, 12.5, TwoUiFontWeight::Regular))
-                        .color(date_col),
-                );
-            });
-        });
+        render_build_tile_caption(ui, item, is_locked, &p);
     });
     hit
-}
-
-fn paint_tile_center(ui: &Ui, vis_rect: Rect, type_label: &str, is_locked: bool, p: &TwoUiPalette) {
-    let text_fg = if is_locked {
-        p.text_disabled
-    } else {
-        p.text_primary
-    };
-    let type_g = ui.painter().layout_no_wrap(
-        type_label.to_owned(),
-        font_id(ui, 15.0, TwoUiFontWeight::SemiBold),
-        text_fg,
-    );
-    if is_locked {
-        let gap_y = 6.0;
-        let icon_h = 20.0;
-        let total_h = icon_h + gap_y + type_g.size().y;
-        let top_y = vis_rect.center().y - total_h * 0.5;
-        let lock_rect = Rect::from_center_size(
-            pos2(vis_rect.center().x, top_y + icon_h * 0.5),
-            vec2(icon_h, icon_h),
-        );
-        TwoUiIcon::Lock.paint(ui, lock_rect, p.text_disabled);
-        let text_pos = pos2(
-            vis_rect.center().x - type_g.size().x * 0.5,
-            top_y + icon_h + gap_y,
-        );
-        ui.painter().galley(text_pos, type_g, text_fg);
-    } else {
-        ui.painter()
-            .galley(vis_rect.center() - type_g.size() * 0.5, type_g, text_fg);
-    }
 }

@@ -4,8 +4,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use asgard_core::{
-    ConnectedSamsungDevice, DeviceCatalog, DownloadModeSnapshot, default_device_cache_path,
-    load_galaxy_cache,
+    ConnectedSamsungDevice, DeviceCatalog, DownloadModeSnapshot, FlashStage,
+    default_device_cache_path, load_galaxy_cache,
 };
 use egui::{CornerRadius, Id, Rect, Sense, pos2, vec2};
 use egui_twoui::prelude::*;
@@ -37,6 +37,7 @@ pub(super) struct FrameSharedSnap {
     pub flash_complete_pending: Option<String>,
     pub flash_verifying_md5: bool,
     pub flash_flashing: bool,
+    pub flash_stage: FlashStage,
     pub flash_device_info: Option<DownloadModeSnapshot>,
     pub pending_md5: Vec<PendingMd5Result>,
 }
@@ -105,6 +106,7 @@ pub(super) fn take_frame_snapshot(shared: &Arc<Mutex<SharedUiState>>) -> FrameSh
             flash_complete_pending: g.flash.pending_complete_dialog.take(),
             flash_verifying_md5: g.flash.is_verifying_md5(),
             flash_flashing: g.flash.flashing,
+            flash_stage: g.flash.stage,
             flash_device_info: g.flash.device_info.clone(),
             pending_md5: std::mem::take(&mut g.flash.pending_md5_results),
         },
@@ -123,6 +125,7 @@ pub(super) fn take_frame_snapshot(shared: &Arc<Mutex<SharedUiState>>) -> FrameSh
             flash_complete_pending: None,
             flash_verifying_md5: false,
             flash_flashing: false,
+            flash_stage: FlashStage::Idle,
             flash_device_info: None,
             pending_md5: Vec::new(),
         },

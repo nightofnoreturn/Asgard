@@ -1,0 +1,77 @@
+{
+  "name": "Asgard - Tile Latest (sunset)",
+  "duration_s": 9.0,
+  "loop_mode": "ping_pong",
+  "keyframes": [
+    {
+      "time_s": 0.0,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.16,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.34,
+          "radius": 1.05,
+          "intensity": 0.34,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": 1.18,
+          "radius": 0.95,
+          "intensity": 0.22,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.5,
+          "y": 1.34,
+          "radius": 1.05,
+          "intensity": 0,
+          "color": "#00C986"
+        },
+        {
+          "x": 0.5,
+          "y": 1.18,
+          "radius": 0.95,
+          "intensity": 0,
+          "color": "#3E91FF"
+        }
+      ]
+    },
+    {
+      "time_s": 9.0,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.22,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.2,
+          "radius": 1.15,
+          "intensity": 0.46,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": 1.02,
+          "radius": 1.05,
+          "intensity": 0.3,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.5,
+          "y": 1.2,
+          "radius": 1.15,
+          "intensity": 0,
+          "color": "#00C986"
+        },
+        {
+          "x": 0.5,
+          "y": 1.02,
+          "radius": 1.05,
+          "intensity": 0,
+          "color": "#3E91FF"
+        }
+      ]
+    }
+  ]
+}

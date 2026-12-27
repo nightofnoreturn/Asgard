@@ -9,6 +9,7 @@ use egui_twoui::prelude::*;
 use egui_twoui::tokens::dimens;
 
 use crate::i18n::{Locale, t, tp};
+use crate::motion::FlashLaunchSignal;
 use crate::shell::AsgardApp;
 use crate::tasks::spawn_flash_execution;
 
@@ -33,6 +34,7 @@ impl AsgardApp {
         };
         let mut start_clicked = false;
         let mut options_tapped = false;
+        let mut launch_signal = FlashLaunchSignal::default();
 
         let locale = self.config.locale();
         show_bottom_floating_bar(ui, 16.0, Id::unique("asgard_flash_bottom_bar"), |ui| {
@@ -52,7 +54,7 @@ impl AsgardApp {
                 if !flash_flashing && !self.flash.options_unlocked && tab_draft == 1 {
                     options_tapped = true;
                 }
-                start_clicked = render_flash_launch_button(
+                (launch_signal, start_clicked) = render_flash_launch_button(
                     ui,
                     locale,
                     can_start,
@@ -61,6 +63,7 @@ impl AsgardApp {
                 );
             });
         });
+        self.motion.flash_launch_signal = launch_signal;
 
         if !flash_flashing {
             if options_tapped {
@@ -131,13 +134,17 @@ fn render_flash_launch_button(
     can_start: bool,
     device_info_only: bool,
     theme: &TwoUiTheme,
-) -> bool {
+) -> (FlashLaunchSignal, bool) {
     let sense = if can_start {
         Sense::click()
     } else {
         Sense::hover()
     };
     let (rect, resp) = ui.allocate_exact_size(vec2(64.0, 64.0), sense);
+    let signal = FlashLaunchSignal {
+        hovered: can_start && resp.hovered(),
+        pressed: can_start && resp.is_pointer_button_down_on(),
+    };
     if ui.is_rect_visible(rect) {
         paint_floating_capsule(
             ui,
@@ -182,5 +189,5 @@ fn render_flash_launch_button(
     } else {
         t(locale, "nav.flash")
     };
-    can_start && resp.on_hover_text(tip).clicked()
+    (signal, can_start && resp.on_hover_text(tip).clicked())
 }

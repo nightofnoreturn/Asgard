@@ -1,0 +1,77 @@
+{
+  "name": "Asgard - Tile Latest + Current (horizons meet)",
+  "duration_s": 9.0,
+  "loop_mode": "ping_pong",
+  "keyframes": [
+    {
+      "time_s": 0.0,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.2,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.34,
+          "radius": 1.05,
+          "intensity": 0.26,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": 1.18,
+          "radius": 0.95,
+          "intensity": 0.16,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.5,
+          "y": -0.2,
+          "radius": 1.12,
+          "intensity": 0.34,
+          "color": "#00C986"
+        },
+        {
+          "x": 0.5,
+          "y": -0.04,
+          "radius": 1.0,
+          "intensity": 0.2,
+          "color": "#3E91FF"
+        }
+      ]
+    },
+    {
+      "time_s": 9.0,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.26,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 1.2,
+          "radius": 1.15,
+          "intensity": 0.36,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": 1.02,
+          "radius": 1.05,
+          "intensity": 0.24,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.5,
+          "y": -0.34,
+          "radius": 1.05,
+          "intensity": 0.22,
+          "color": "#00C986"
+        },
+        {
+          "x": 0.5,
+          "y": -0.18,
+          "radius": 0.95,
+          "intensity": 0.12,
+          "color": "#3E91FF"
+        }
+      ]
+    }
+  ]
+}

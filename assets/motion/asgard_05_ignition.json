@@ -1,0 +1,112 @@
+{
+  "name": "Asgard - Ignition",
+  "duration_s": 1.6,
+  "loop_mode": "once",
+  "keyframes": [
+    {
+      "time_s": 0,
+      "easing": "fast_out_slow_in",
+      "specular_sheen": 0.22,
+      "orbs": [
+        {
+          "x": 0.12,
+          "y": 1.08,
+          "radius": 0.78,
+          "intensity": 0.34,
+          "color": "#387AFF"
+        },
+        {
+          "x": 0.9,
+          "y": -0.08,
+          "radius": 0.742,
+          "intensity": 0.3,
+          "color": "#8359FF"
+        },
+        {
+          "x": 1.08,
+          "y": 0.98,
+          "radius": 0.63,
+          "intensity": 0.26,
+          "color": "#B32BED"
+        },
+        {
+          "x": -0.08,
+          "y": 0.12,
+          "radius": 0.555,
+          "intensity": 0.24,
+          "color": "#3E91FF"
+        }
+      ]
+    },
+    {
+      "time_s": 0.9,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.3,
+      "orbs": [
+        {
+          "x": 0.4,
+          "y": 0.2,
+          "radius": 0.468,
+          "intensity": 0.36,
+          "color": "#387AFF"
+        },
+        {
+          "x": 0.5,
+          "y": 0.05,
+          "radius": 0.51,
+          "intensity": 0.28,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.7,
+          "y": 1.1,
+          "radius": 0.765,
+          "intensity": 0.16,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.46,
+          "y": 0.08,
+          "radius": 0.468,
+          "intensity": 0.22,
+          "color": "#3E91FF"
+        }
+      ]
+    },
+    {
+      "time_s": 1.6,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.26,
+      "orbs": [
+        {
+          "x": 0.5,
+          "y": 0.0,
+          "radius": 0.323,
+          "intensity": 0.5,
+          "color": "#387AFF"
+        },
+        {
+          "x": 0.5,
+          "y": -0.02,
+          "radius": 0.468,
+          "intensity": 0.22,
+          "color": "#8359FF"
+        },
+        {
+          "x": 0.5,
+          "y": 1.2,
+          "radius": 0.85,
+          "intensity": 0.12,
+          "color": "#B32BED"
+        },
+        {
+          "x": 0.5,
+          "y": 0.02,
+          "radius": 0.383,
+          "intensity": 0.16,
+          "color": "#3E91FF"
+        }
+      ]
+    }
+  ]
+}

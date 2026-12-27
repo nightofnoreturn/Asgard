@@ -5,6 +5,7 @@ mod dialogs;
 mod fonts;
 mod format;
 mod i18n;
+mod motion;
 mod pages;
 mod shell;
 mod state;

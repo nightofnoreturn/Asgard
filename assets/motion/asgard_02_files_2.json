@@ -1,0 +1,77 @@
+{
+  "name": "Asgard - Files 2/4",
+  "duration_s": 14.0,
+  "loop_mode": "ping_pong",
+  "keyframes": [
+    {
+      "time_s": 0,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.14,
+      "orbs": [
+        {
+          "x": 0.12,
+          "y": 1.08,
+          "radius": 0.75,
+          "intensity": 0.3,
+          "color": "#387AFF"
+        },
+        {
+          "x": 0.9,
+          "y": -0.08,
+          "radius": 0.712,
+          "intensity": 0.26,
+          "color": "#8359FF"
+        },
+        {
+          "x": 1.08,
+          "y": 0.98,
+          "radius": 0.6,
+          "intensity": 0.0,
+          "color": "#B32BED"
+        },
+        {
+          "x": -0.08,
+          "y": 0.12,
+          "radius": 0.525,
+          "intensity": 0.0,
+          "color": "#3E91FF"
+        }
+      ]
+    },
+    {
+      "time_s": 14,
+      "easing": "sine_in_out",
+      "specular_sheen": 0.16,
+      "orbs": [
+        {
+          "x": 0.135,
+          "y": 1.07,
+          "radius": 0.78,
+          "intensity": 0.33,
+          "color": "#387AFF"
+        },
+        {
+          "x": 0.915,
+          "y": -0.09,
+          "radius": 0.742,
+          "intensity": 0.29,
+          "color": "#8359FF"
+        },
+        {
+          "x": 1.095,
+          "y": 0.97,
+          "radius": 0.63,
+          "intensity": 0.0,
+          "color": "#B32BED"
+        },
+        {
+          "x": -0.065,
+          "y": 0.11,
+          "radius": 0.555,
+          "intensity": 0.0,
+          "color": "#3E91FF"
+        }
+      ]
+    }
+  ]
+}

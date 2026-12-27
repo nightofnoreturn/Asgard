@@ -13,6 +13,7 @@ use egui_twoui::prelude::*;
 use crate::dialogs::firmware_info::FirmwareInfoState;
 use crate::fonts::install_fonts;
 use crate::i18n::{Locale, page_title, settings_subpage_title, t};
+use crate::motion::{FlashAmbientInput, FlashLaunchSignal, MotionEngineState, ambient_palette};
 use crate::pages::browse::BrowseState;
 use crate::pages::connected_device::ConnectedDeviceUiState;
 use crate::pages::flash::FlashPageState;
@@ -42,6 +43,7 @@ pub struct AsgardApp {
     pub(crate) connected: ConnectedDeviceUiState,
     pub(crate) pair: PairDeviceUiState,
     pub(crate) flash: FlashPageState,
+    pub(crate) motion: MotionEngineState,
     pub(crate) settings: SettingsUiState,
     pub(crate) downloads_search_open: bool,
     pub(crate) downloads_search_query: String,
@@ -84,6 +86,7 @@ impl AsgardApp {
             connected: ConnectedDeviceUiState::default(),
             pair: PairDeviceUiState::new(),
             flash: FlashPageState::load_initial(),
+            motion: MotionEngineState::default(),
             settings: SettingsUiState::default(),
             downloads_search_open: false,
             downloads_search_query: String::new(),
@@ -277,6 +280,13 @@ impl AsgardApp {
         egui::CentralPanel::default()
             .frame(Frame::NONE.fill(theme.palette.round_and_bg))
             .show(ui, |ui| {
+                self.render_page_ambient_background(
+                    ui,
+                    snap,
+                    is_flash_page,
+                    is_browse_page,
+                    theme.mode.is_dark(),
+                );
                 (nav_clicked, toggle_dl_search, open_flash_help) = self.render_scaffold(
                     ui,
                     active_dev,
@@ -320,6 +330,43 @@ impl AsgardApp {
             self.flash.help_dialog_open = true;
         }
         is_flash_page
+    }
+
+    fn render_page_ambient_background(
+        &mut self,
+        ui: &Ui,
+        snap: &FrameSharedSnap,
+        is_flash_page: bool,
+        is_browse_page: bool,
+        dark: bool,
+    ) {
+        let panel_rect = ui.max_rect();
+        let palette = ambient_palette(dark);
+        if is_flash_page {
+            let can_start = !snap.flash_flashing
+                && !snap.flash_verifying_md5
+                && (self.flash.options.device_info_only || !self.flash.slots.is_empty());
+            let input = FlashAmbientInput {
+                slot_count: self.flash.slots.selected_packages().len(),
+                can_start,
+                launch_hovered: self.motion.flash_launch_signal.hovered,
+                launch_pressed: self.motion.flash_launch_signal.pressed,
+                confirm_open: self.flash.confirm_dialog_open,
+                flashing: snap.flash_flashing,
+                stage: snap.flash_stage,
+            };
+            self.motion.flash.sync(input);
+            self.motion
+                .flash
+                .paint_background(ui, panel_rect, &palette, dark);
+        } else {
+            self.motion.flash_launch_signal = FlashLaunchSignal::default();
+            if is_browse_page {
+                self.motion
+                    .browse
+                    .paint_page_background(ui, panel_rect, &palette, dark);
+            }
+        }
     }
 }
 
